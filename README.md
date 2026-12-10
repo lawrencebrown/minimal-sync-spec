@@ -1,6 +1,6 @@
 # Minimal Sync receiver contract
 
-Minimal Sync is an iPhone app that sends the Apple Health data a user chooses to an HTTPS endpoint (a "receiver") that the user's own agent builds. This repo holds everything a receiver needs.
+Minimal Sync is an iPhone app that sends the Apple Health data a user chooses to an HTTPS endpoint (a "receiver") that the user's own agent builds. This repo holds everything a receiver needs. The app itself, and a small test receiver, are in [minimal-sync](https://github.com/lawrencebrown/minimal-sync).
 
 - [`spec/RECEIVER.md`](spec/RECEIVER.md): the receiver contract. Start here.
 - [`spec/schema.json`](spec/schema.json): JSON Schema for the payload and the encrypted envelope.
