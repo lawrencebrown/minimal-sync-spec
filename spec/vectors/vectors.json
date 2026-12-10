@@ -5,12 +5,107 @@
   "nowIso": "2026-12-10T20:00:00.000Z",
   "secret": "ms_AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
   "secretHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+  "claimCode": "mc_AAECAwQFBgcICQoLDA0ODw",
   "keys": {
     "signHex": "9954970e40d60987540a51f267f980c3ccedc0fe110512a5bb9d1c8aa2ce1938",
     "encHex": "5c002d9f2011623ea2ff63851800c5be1dcd13a8fd1858fcb3a405d36d025fd4",
     "signWhsec": "whsec_mVSXDkDWCYdUClHyZ/mAw8ztwP4RBRKlu50ciqLOGTg="
   },
   "cases": [
+    {
+      "name": "claim-wrong-code",
+      "description": "A claim with the wrong code. Answer 403 and stay unclaimed.",
+      "mode": "claim",
+      "headers": {
+        "webhook-id": "msg_lusUZVknLj1fxLpK4A2hrQ",
+        "webhook-timestamp": "1796932800",
+        "webhook-signature": "v1,YDh31KL/DsYHNlBRnm/POWK6HsjneaHnepKhwBgZfP8="
+      },
+      "body": "{\"schema\":1,\"kind\":\"claim\",\"code\":\"mc_VgjGzP4gQLPahmyB6UhPZA\",\"secret\":\"ms_AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8\"}",
+      "expect": {
+        "accept": false,
+        "status": 403
+      }
+    },
+    {
+      "name": "claim-wrong-signature",
+      "description": "The right code and secret, but signed with another key. Answer 401 and stay unclaimed.",
+      "mode": "claim",
+      "headers": {
+        "webhook-id": "msg_9gGczLsdQC6Qdo45LOlNLA",
+        "webhook-timestamp": "1796932800",
+        "webhook-signature": "v1,jZq09uNU07hTs71iqBn5kUAQRvq9ofGCDmzFvHT/ea0="
+      },
+      "body": "{\"schema\":1,\"kind\":\"claim\",\"code\":\"mc_AAECAwQFBgcICQoLDA0ODw\",\"secret\":\"ms_AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8\"}",
+      "expect": {
+        "accept": false,
+        "status": 401
+      }
+    },
+    {
+      "name": "claim-malformed-secret",
+      "description": "The right code, but the secret is not an ms_ secret of 32 bytes. Answer 400 and stay unclaimed.",
+      "mode": "claim",
+      "headers": {
+        "webhook-id": "msg_Xu5d7_yGYlFHuac5C9yGKg",
+        "webhook-timestamp": "1796932800",
+        "webhook-signature": "v1,Z+bjHfLfdIHP83dfBjiITm2wceSImZ3BFw2msLBIlt8="
+      },
+      "body": "{\"schema\":1,\"kind\":\"claim\",\"code\":\"mc_AAECAwQFBgcICQoLDA0ODw\",\"secret\":\"ms_tooshort\"}",
+      "expect": {
+        "accept": false,
+        "status": 400
+      }
+    },
+    {
+      "name": "claim",
+      "description": "The right code and the test secret. Save the secret and answer 200.",
+      "mode": "claim",
+      "headers": {
+        "webhook-id": "msg_5HC3F3_hJFzVS8qNqJ30Fw",
+        "webhook-timestamp": "1796932800",
+        "webhook-signature": "v1,e5pADzvfQ5sZUBBVYyg6XAmEyIGYVO75YUZu5H7q5/k="
+      },
+      "body": "{\"schema\":1,\"kind\":\"claim\",\"code\":\"mc_AAECAwQFBgcICQoLDA0ODw\",\"secret\":\"ms_AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8\"}",
+      "expect": {
+        "accept": true,
+        "status": 200,
+        "upsert": [],
+        "delete": []
+      }
+    },
+    {
+      "name": "claim-again",
+      "description": "The same claim again, as a retry after a lost answer. Answer 200: the secret is the same.",
+      "mode": "claim",
+      "headers": {
+        "webhook-id": "msg_ELbKcHACAnP4c1T_v5iLBA",
+        "webhook-timestamp": "1796932800",
+        "webhook-signature": "v1,ZgOYQVaojOZUswfHoBw+NxMqbAp5eo1eCTDFBdKGSoE="
+      },
+      "body": "{\"schema\":1,\"kind\":\"claim\",\"code\":\"mc_AAECAwQFBgcICQoLDA0ODw\",\"secret\":\"ms_AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8\"}",
+      "expect": {
+        "accept": true,
+        "status": 200,
+        "upsert": [],
+        "delete": []
+      }
+    },
+    {
+      "name": "claim-other-secret",
+      "description": "The right code with a different secret, after the receiver was claimed. Answer 409 and keep the first secret.",
+      "mode": "claim",
+      "headers": {
+        "webhook-id": "msg_SbyePBBRTXyQLc88P49iMQ",
+        "webhook-timestamp": "1796932800",
+        "webhook-signature": "v1,HBpyOeenFuNyk/EAgL1rbJGgul3JkOKtVXpjoH9Vf7A="
+      },
+      "body": "{\"schema\":1,\"kind\":\"claim\",\"code\":\"mc_AAECAwQFBgcICQoLDA0ODw\",\"secret\":\"ms_ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8\"}",
+      "expect": {
+        "accept": false,
+        "status": 409
+      }
+    },
     {
       "name": "signed-samples",
       "description": "Signed-only mode: four samples (one per common type) and one deletion.",

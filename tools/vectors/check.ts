@@ -3,13 +3,13 @@
 //   node tools/vectors/check.ts          Offline: checks spec/vectors/vectors.json is up to date,
 //                                        then re-derives every expected result with WebCrypto
 //                                        (a second implementation, independent of node:crypto).
-//   node tools/vectors/check.ts <url>    Live: sends every case, freshly signed, to a running
-//                                        receiver that uses the test secret, and checks its answers.
+//   node tools/vectors/check.ts <url>    Live: sends every case, freshly signed, to a running receiver
+//                                        started with the test claim code, and checks its answers.
 //
 // See tools/vectors/README.md.
 
 import { readFileSync } from "node:fs";
-import { renderVectors, SECRET, VECTORS_PATH, type Case, type Vectors } from "./cases.ts";
+import { CLAIM_CODE, renderVectors, VECTORS_PATH, type Case, type Vectors } from "./cases.ts";
 import { runLive } from "./live.ts";
 
 const utf8 = new TextEncoder();
@@ -43,21 +43,42 @@ type Verdict =
   | { accept: false; status: number }
   | { accept: true; status?: number; response?: unknown; upsert: string[]; delete: string[]; plaintext: string };
 
-// Applies the RECEIVER.md rules to one case, at time `now`.
-async function judge(c: Case, now: number, keys: Keys): Promise<Verdict> {
+// What a receiver remembers between requests: the claim code it started with, and the secret
+// a claim saved (RECEIVER.md section 5). A test receiver starts unclaimed.
+type State = { claimCode: string; secret: string | null };
+
+async function verify(id: string, ts: string, sigs: string, body: string, key: CryptoKey): Promise<boolean> {
+  const signed = utf8.encode(`${id}.${ts}.${body}`);
+  for (const part of sigs.split(" ")) {
+    const [version, sig] = part.split(",");
+    if (version !== "v1" || !sig) continue;
+    if (await crypto.subtle.verify("HMAC", key, b64(sig), signed)) return true;
+  }
+  return false;
+}
+
+// Applies the RECEIVER.md rules to one case, at time `now`. Cases run in order: claims change `state`.
+async function judge(c: Case, now: number, state: State): Promise<Verdict> {
   const id = c.headers["webhook-id"] ?? "";
   const ts = c.headers["webhook-timestamp"] ?? "";
   const sigs = c.headers["webhook-signature"] ?? "";
   if (!id || !/^\d+$/.test(ts) || Math.abs(now - Number(ts)) > 300) return { accept: false, status: 401 };
 
-  const signed = utf8.encode(`${id}.${ts}.${c.body}`);
-  let valid = false;
-  for (const part of sigs.split(" ")) {
-    const [version, sig] = part.split(",");
-    if (version !== "v1" || !sig) continue;
-    if (await crypto.subtle.verify("HMAC", keys.sign, b64(sig), signed)) { valid = true; break; }
+  let parsed: any = null;
+  try { parsed = JSON.parse(c.body); } catch { /* not JSON: the signature check decides first */ }
+  if (parsed?.kind === "claim" && !("alg" in parsed)) {
+    if (parsed.code !== state.claimCode) return { accept: false, status: 403 };
+    const raw = typeof parsed.secret === "string" && parsed.secret.startsWith("ms_") ? Buffer.from(parsed.secret.slice(3), "base64url") : Buffer.alloc(0);
+    if (raw.length !== 32 || parsed.schema !== 1) return { accept: false, status: 400 };
+    if (!(await verify(id, ts, sigs, c.body, (await webcryptoKeys(parsed.secret)).sign))) return { accept: false, status: 401 };
+    if (state.secret !== null && state.secret !== parsed.secret) return { accept: false, status: 409 };
+    state.secret = parsed.secret;
+    return { accept: true, status: 200, upsert: [], delete: [], plaintext: c.body };
   }
-  if (!valid) return { accept: false, status: 401 };
+
+  if (state.secret === null) return { accept: false, status: 401 };
+  const keys = await webcryptoKeys(state.secret);
+  if (!(await verify(id, ts, sigs, c.body, keys.sign))) return { accept: false, status: 401 };
 
   let plaintext: string;
   let payload: any;
@@ -93,8 +114,10 @@ async function offline() {
   hex(keys.encRaw) === v.keys.encHex ? pass("encryption key (WebCrypto HKDF)") : fail("encryption key differs");
   v.keys.signWhsec === "whsec_" + Buffer.from(keys.signRaw).toString("base64") ? pass("signWhsec") : fail("signWhsec differs");
 
+  v.claimCode === "mc_" + Buffer.from(Array.from({ length: 16 }, (_, i) => i)).toString("base64url") ? pass("claimCode is bytes 00..0f") : fail("claimCode differs");
+  const state: State = { claimCode: v.claimCode, secret: null };
   for (const c of v.cases) {
-    const got = await judge(c, v.now, keys);
+    const got = await judge(c, v.now, state);
     const want = c.expect;
     const problems: string[] = [];
     if (got.accept !== want.accept) problems.push(`accept ${got.accept}, expected ${want.accept}`);
@@ -122,7 +145,8 @@ async function offline() {
 
 async function live(url: string) {
   console.log(`Live check of ${url}`);
-  console.log(`The receiver must use the test secret: MINIMAL_SYNC_SECRET=${SECRET}`);
+  console.log(`Start the receiver unclaimed, with empty storage, MINIMAL_SYNC_CLAIM_CODE=${CLAIM_CODE} and no MINIMAL_SYNC_SECRET.`);
+  console.log("The first cases claim it with the public test secret; the rest use that secret.");
   console.log("Accepted cases store test samples. Use a test deployment, or delete them afterwards.\n");
   failures += await runLive(url);
 }

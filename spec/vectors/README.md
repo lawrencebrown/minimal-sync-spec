@@ -12,6 +12,7 @@ The secret in this file is public test data. Never use it for real data.
 | `nowIso` | The same time as an ISO string. |
 | `secret` | The test secret, `ms_` + base64url. It decodes to the bytes `00 01 02 … 1f`. |
 | `secretHex` | Those 32 bytes in hex. |
+| `claimCode` | The test claim code, `mc_` + base64url. It decodes to the bytes `00 01 02 … 0f`. Public test data too. |
 | `keys.signHex`, `keys.encHex` | The keys HKDF-SHA256 must derive from the secret, in hex. |
 | `keys.signWhsec` | The signing key in the form the Standard Webhooks libraries take as their secret. |
 | `cases` | The test cases. |
@@ -21,7 +22,7 @@ The secret in this file is public test data. Never use it for real data.
 | Field | Meaning |
 |---|---|
 | `name`, `description` | What the case tests. |
-| `mode` | `signed` or `encrypted`. |
+| `mode` | `signed`, `encrypted` or `claim`. A claim body is plain JSON, signed with keys derived from the secret in it (`RECEIVER.md` section 5). |
 | `headers` | The `webhook-id`, `webhook-timestamp` and `webhook-signature` headers. Some cases leave one out on purpose. |
 | `body` | The exact request body. Encode it as UTF-8: some samples contain `’`. |
 | `plaintext` | Encrypted cases only: the exact plaintext that was encrypted. |
@@ -30,14 +31,18 @@ The secret in this file is public test data. Never use it for real data.
 
 `expect` takes one of two forms:
 
-- `{ "accept": false, "status": 400 | 401 }`: the request must be rejected. The status is the one `RECEIVER.md` asks for. Any non-2xx status counts as rejected, but the listed one is preferred.
+- `{ "accept": false, "status": 400 | 401 | 403 | 409 }`: the request must be rejected. The status is the one `RECEIVER.md` asks for. Any non-2xx status counts as rejected, but the listed one is preferred.
 - `{ "accept": true, "upsert": [...], "delete": [...] }`: the request must get `2xx`. `upsert` and `delete` list the sample ids to upsert and then delete, in that order.
-  - Pings also have `"status": 200` and the exact JSON `response` body.
+  - Pings also have `"status": 200` and the exact JSON `response` body. Claims have `"status": 200`.
   - `mayUpsert` lists ids that the receiver may store or skip (samples of unknown types).
+
+## Order matters
+
+The cases run in order against one receiver. It starts **unclaimed**: no saved secret, `MINIMAL_SYNC_CLAIM_CODE` set to `claimCode`, no `MINIMAL_SYNC_SECRET`. The claim cases come first: three fail and change nothing, `claim` saves `secret`, `claim-again` is a safe retry, and `claim-other-secret` must not replace it. Every later case is signed with `secret`.
 
 ## Using the vectors
 
-**In unit tests.** Freeze your clock at `now` and run each case through your request handler. Then check:
+**In unit tests.** Freeze your clock at `now`, start your handler unclaimed with `claimCode`, and run each case through it in order. Then check:
 - that the keys you derive from `secret` equal `keys`;
 - for accepted encrypted cases, that decrypting `body` gives `plaintext`, and that encrypting `plaintext` with `nonce` gives the `ct` in `body`;
 - that each case's outcome matches `expect`.

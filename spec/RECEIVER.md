@@ -12,27 +12,36 @@ Related files:
 
 A receiver MUST:
 
-1. Read the **raw body bytes** before parsing anything.
-2. Reject a `webhook-timestamp` more than **5 minutes** from its own clock, in either direction.
-3. Verify `webhook-signature` against the signing key, using a constant-time comparison.
-4. If the body has an `alg` field, **decrypt** it with the encryption key, using AAD = `webhook-id`.
-5. For `kind: "ping"`, answer `200` with `{"challenge": "<the ping's challenge>"}`.
-6. For `kind: "samples"`, **upsert** every sample by `id`, then **delete** every id in `deleted`.
-7. Answer `2xx` within **30 seconds**.
-8. Ignore fields, `meta` keys, `kind` values and `type` values it does not know.
+1. Start **unclaimed**: no secret, only a claim code you made. Accept the first valid claim and save its secret (section 5).
+2. Read the **raw body bytes** before parsing anything.
+3. Reject a `webhook-timestamp` more than **5 minutes** from its own clock, in either direction.
+4. Verify `webhook-signature` against the signing key, using a constant-time comparison.
+5. If the body has an `alg` field, **decrypt** it with the encryption key, using AAD = `webhook-id`.
+6. For `kind: "ping"`, answer `200` with `{"challenge": "<the ping's challenge>"}`.
+7. For `kind: "samples"`, **upsert** every sample by `id`, then **delete** every id in `deleted`.
+8. Answer `2xx` within **30 seconds**.
+9. Ignore fields, `meta` keys, `kind` values and `type` values it does not know.
 
 ## 1. The secret and the two keys
 
-The user gives you one secret, shaped like `ms_` followed by 43 characters. Store it as a platform secret or environment variable named `MINIMAL_SYNC_SECRET`. Never put it in source code, logs or a URL.
+The user's phone gives your receiver one secret, shaped like `ms_` followed by 43 characters, when the user connects (the **claim**, section 5). You never see it, and nobody has to paste it anywhere.
+
+Before you deploy, make a **claim code**: `mc_` followed by the base64url encoding (no padding) of 16 random bytes, 25 characters in all. For example, `node -e 'console.log("mc_"+crypto.randomBytes(16).toString("base64url"))'`. Store it as a platform secret or environment variable named `MINIMAL_SYNC_CLAIM_CODE`, and put it in the link you give the user (section 10). Never put it in source code, logs or git.
+
+When the claim arrives, save the secret in your receiver's **persistent storage**, next to the samples: a database row, a key-value entry or a file on a volume. It must survive restarts and redeploys, and must never be readable from outside.
+
+From the secret:
 
 1. Remove the `ms_` prefix and base64url-decode the rest. The result must be exactly 32 bytes.
 2. Use HKDF-SHA256 to derive two 32-byte keys from those bytes, with an **empty salt**:
    - `info = "minimal-sync sign v1"` gives the **signing key** (HMAC-SHA256).
    - `info = "minimal-sync enc v1"` gives the **encryption key** (AES-256-GCM).
 
-Derive the keys once at startup, not on every request.
+Derive the keys once for each secret, not on every request.
 
-When the user re-pairs, the app creates a new secret and the old one stops working. The user then updates `MINIMAL_SYNC_SECRET`.
+**Receivers set up by hand.** If `MINIMAL_SYNC_SECRET` is set as a platform secret, use it instead of a saved one, and answer `409` to every claim. Links without a code keep working for such receivers.
+
+**A new secret.** To give the same receiver a new secret, delete the saved secret, set a new `MINIMAL_SYNC_CLAIM_CODE`, and give the user a new link. Switching between encrypted and signed-only mode needs none of this: the same secret serves both.
 
 ## 2. The request
 
@@ -118,7 +127,7 @@ An attacker who captured a request could send it again within the 5-minute windo
 | Field | Meaning |
 |---|---|
 | `schema` | Always `1` in this version. A breaking change would raise it. Answer `400` to a schema you don't support. |
-| `kind` | `"samples"` or `"ping"`. Answer `2xx` to any other value and ignore it. |
+| `kind` | `"samples"` or `"ping"`. Answer `2xx` to any other value and ignore it. (A claim, section 5, has its own small body.) |
 | `sentAt` | When the app built the payload. |
 | `device` | A random id for each app install. One receiver can serve several phones. |
 | `tz` | The phone's IANA time zone **when the request was sent**, not when each sample was recorded. Use it to group samples by local day. |
@@ -158,12 +167,34 @@ New types and new `meta` keys may be added. Existing ones never change.
 
 `activity` is the camelCase name of the Apple Health activity type, for example `running`, `cycling`, `walking`, `swimming`, `hiking`, `yoga` or `traditionalStrengthTraining`.
 
-## 5. Ping and pairing
+## 5. Claim, ping and pairing
 
-When the user connects the app to your URL, the app checks your receiver twice before sending any data:
+When the user connects the app to your URL, the app first claims your receiver, then checks it twice before sending any data.
 
-1. It sends a ping with a **deliberately wrong signature**. Your receiver must **not** answer `2xx`.
-2. It sends a correctly signed ping (encrypted, in encrypted mode). Your receiver must answer `200` with this JSON body:
+### The claim
+
+The app sends your claim code and its secret in a request with the usual headers. Its body is always plain JSON, never encrypted, because your receiver has no key yet. HTTPS protects it.
+
+```json
+{ "schema": 1, "kind": "claim", "code": "mc_…", "secret": "ms_…" }
+```
+
+It is signed (section 3) with the signing key derived from the secret **in the body**. That proves the secret arrived intact. Check, in this order:
+
+1. The timestamp, as for every request. Otherwise `401`.
+2. If `MINIMAL_SYNC_SECRET` is set: answer `409`.
+3. `code` equals `MINIMAL_SYNC_CLAIM_CODE`, compared in constant time. Otherwise, or if you have no claim code, answer `403`.
+4. `schema` is `1` and `secret` is a valid `ms_` secret (section 1). Otherwise `400`.
+5. The signature, with the key derived from `secret`. Otherwise `401`.
+6. If a secret is already saved and it is a different one: answer `409`. The first claim wins.
+7. Otherwise save the secret (only if none is saved yet, atomically) and answer `200`. The same secret claiming again also gets `200`, so a retry after a lost answer is safe.
+
+Never log a claim's body. After the claim, check every other request with the saved secret. Until then, answer `401` to everything except a claim.
+
+### The two pings
+
+1. The app sends a ping with a **deliberately wrong signature**. Your receiver must **not** answer `2xx`.
+2. The app sends a correctly signed ping (encrypted, in encrypted mode). Your receiver must answer `200` with this JSON body:
    ```json
    { "challenge": "<the challenge string from the ping>" }
    ```
@@ -211,6 +242,8 @@ CREATE INDEX samples_type_start ON samples (type, start_at);
 | `200`–`299` | Stored, or ignored on purpose | Moves on to newer data |
 | `400` | Body not JSON, bad envelope, decryption failed, unsupported `schema` | Retries later |
 | `401` | Bad or missing signature, timestamp out of range | Retries later, shows "Receiver rejected the signature" and offers re-pairing |
+| `403` | Claim with a wrong code, or no claim code set up | Shows the connect check as failed |
+| `409` | Claim when a different secret is saved, or `MINIMAL_SYNC_SECRET` is set | Shows the connect check as failed |
 | `413` | Body too large | Halves the batch size and retries |
 | `5xx`, timeout, redirect | Anything else | Retries later |
 
@@ -218,13 +251,14 @@ The app never drops data. It retries a failed batch until it gets a `2xx`. Deliv
 
 ## 8. Security
 
-- Keep `MINIMAL_SYNC_SECRET` in your platform's secret store. Anyone who has it can read the data and forge requests.
+- Keep the saved secret as safe as the data. Anyone who has it can read the data and forge requests. Never return it from any endpoint or write it to logs.
+- Keep `MINIMAL_SYNC_CLAIM_CODE` in your platform's secret store. It only matters until the claim: after that every other claim gets `409`.
 - Never log request bodies or decrypted payloads. In signed-only mode the body is readable health data, so turn off body logging on your platform if you can.
 - Your receiver URL is public, and the signature check is what protects it. If you also build a way to **read** the data (an API, a dashboard, an MCP server), give it its own authentication.
 
 ## 9. Reference code (TypeScript, WebCrypto only)
 
-This code runs unchanged on Cloudflare Workers, Vercel, Deno, Bun and Node 22 or later. Plug in your own storage.
+This code runs unchanged on Cloudflare Workers, Vercel, Deno, Bun and Node 22 or later. Plug in your own storage, including where the claimed secret is saved.
 
 ```ts
 type Sample = {
@@ -235,7 +269,13 @@ type Sample = {
 export type Store = {
   upsert(samples: Sample[], device: string): Promise<void>;
   remove(ids: string[]): Promise<void>;
+  // The secret a claim saved, or null before the first claim. Persistent storage, never logged.
+  loadSecret(): Promise<string | null>;
+  // Save only if none is saved yet (an atomic insert), so two claims can't both win.
+  saveSecret(secret: string): Promise<void>;
 };
+// From your platform's secrets: { claimCode: env.MINIMAL_SYNC_CLAIM_CODE, secret: env.MINIMAL_SYNC_SECRET }
+export type Config = { claimCode?: string; secret?: string };
 export type Keys = { sign: CryptoKey; enc: CryptoKey };
 
 const utf8 = new TextEncoder();
@@ -247,10 +287,9 @@ function b64(s: string): Uint8Array {
   return Uint8Array.from(bin, (c) => c.charCodeAt(0));
 }
 
-// Call once at startup: deriveKeys(env.MINIMAL_SYNC_SECRET)
 export async function deriveKeys(secret: string): Promise<Keys> {
-  const raw = secret.startsWith("ms_") ? b64(secret.slice(3)) : new Uint8Array();
-  if (raw.length !== 32) throw new Error("MINIMAL_SYNC_SECRET is not a valid ms_ secret");
+  const raw = /^ms_[A-Za-z0-9_-]{43}$/.test(secret) ? b64(secret.slice(3)) : new Uint8Array();
+  if (raw.length !== 32) throw new Error("not a valid ms_ secret");
   const ikm = await crypto.subtle.importKey("raw", raw, "HKDF", false, ["deriveBits"]);
   const derive = (info: string) => crypto.subtle.deriveBits(
     { name: "HKDF", hash: "SHA-256", salt: new Uint8Array(), info: utf8.encode(info) }, ikm, 256);
@@ -262,36 +301,84 @@ export async function deriveKeys(secret: string): Promise<Keys> {
   };
 }
 
-export async function handle(req: Request, keys: Keys, store: Store): Promise<Response> {
+// Keys are derived once per secret, not on every request.
+const keyCache = new Map<string, Promise<Keys>>();
+function keysFor(secret: string): Promise<Keys> {
+  let keys = keyCache.get(secret);
+  if (!keys) {
+    keys = deriveKeys(secret);
+    keyCache.set(secret, keys);
+    keys.catch(() => keyCache.delete(secret));
+  }
+  return keys;
+}
+
+// Compares two strings in constant time.
+function sameString(a: string, b: string): boolean {
+  const x = utf8.encode(a), y = utf8.encode(b);
+  let diff = x.length ^ y.length;
+  for (let i = 0; i < Math.max(x.length, y.length); i++) diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
+  return diff === 0;
+}
+
+// Signature over "{id}.{timestamp}." + raw body; subtle.verify is constant-time
+async function verify(key: CryptoKey, id: string, ts: string, sigs: string, body: Uint8Array): Promise<boolean> {
+  const prefix = utf8.encode(`${id}.${ts}.`);
+  const signed = new Uint8Array(prefix.length + body.length);
+  signed.set(prefix);
+  signed.set(body, prefix.length);
+  for (const part of sigs.split(" ")) {
+    const [version, sig] = part.split(",");
+    if (version !== "v1" || !sig) continue;
+    try {
+      if (await crypto.subtle.verify("HMAC", key, b64(sig), signed)) return true;
+    } catch { /* malformed base64: treat as no match */ }
+  }
+  return false;
+}
+
+const status = (code: number) => new Response(null, { status: code });
+
+export async function handle(req: Request, config: Config, store: Store): Promise<Response> {
   const id = req.headers.get("webhook-id") ?? "";
   const ts = req.headers.get("webhook-timestamp") ?? "";
   const sigs = req.headers.get("webhook-signature") ?? "";
   const body = new Uint8Array(await req.arrayBuffer());
 
   // 1. Timestamp within 5 minutes
-  if (!id || !/^\d+$/.test(ts) || Math.abs(Date.now() / 1000 - Number(ts)) > 300) {
-    return new Response("unauthorized", { status: 401 });
-  }
+  if (!id || !/^\d+$/.test(ts) || Math.abs(Date.now() / 1000 - Number(ts)) > 300) return status(401);
 
-  // 2. Signature over "{id}.{timestamp}." + raw body; subtle.verify is constant-time
-  const prefix = utf8.encode(`${id}.${ts}.`);
-  const signed = new Uint8Array(prefix.length + body.length);
-  signed.set(prefix);
-  signed.set(body, prefix.length);
-  let valid = false;
-  for (const part of sigs.split(" ")) {
-    const [version, sig] = part.split(",");
-    if (version !== "v1" || !sig) continue;
+  let json: any = null;
+  try { json = JSON.parse(new TextDecoder().decode(body)); } catch { /* not JSON: checked below */ }
+
+  // 2. A claim (section 5): plain JSON, signed with keys derived from the secret it carries
+  if (json && json.kind === "claim" && !("alg" in json)) {
+    if (config.secret) return status(409);
+    if (!config.claimCode || typeof json.code !== "string" || !sameString(json.code, config.claimCode)) return status(403);
+    let claimKeys: Keys;
     try {
-      if (await crypto.subtle.verify("HMAC", keys.sign, b64(sig), signed)) { valid = true; break; }
-    } catch { /* malformed base64: treat as no match */ }
+      if (json.schema !== 1 || typeof json.secret !== "string") throw new Error("bad claim");
+      claimKeys = await deriveKeys(json.secret);
+    } catch {
+      return status(400);
+    }
+    if (!(await verify(claimKeys.sign, id, ts, sigs, body))) return status(401);
+    const saved = await store.loadSecret();
+    if (saved !== null && !sameString(saved, json.secret)) return status(409);
+    if (saved === null) await store.saveSecret(json.secret);
+    return status(200);
   }
-  if (!valid) return new Response("unauthorized", { status: 401 });
 
-  // 3. Parse, and decrypt in encrypted mode
+  // 3. Every other request: signature with the saved secret. Unclaimed receivers answer 401.
+  const secret = config.secret ?? await store.loadSecret();
+  if (!secret) return status(401);
+  const keys = await keysFor(secret);
+  if (!(await verify(keys.sign, id, ts, sigs, body))) return status(401);
+
+  // 4. Parse, and decrypt in encrypted mode
   let payload: any;
   try {
-    const json = JSON.parse(new TextDecoder().decode(body));
+    if (json === null) throw new Error("not JSON");
     if ("alg" in json) {
       if (json.v !== 1 || json.alg !== "A256GCM") throw new Error("unknown envelope");
       const plain = await crypto.subtle.decrypt(
@@ -303,38 +390,40 @@ export async function handle(req: Request, keys: Keys, store: Store): Promise<Re
     }
     if (payload.schema !== 1) throw new Error("unsupported schema");
   } catch {
-    return new Response("bad request", { status: 400 });
+    return status(400);
   }
 
-  // 4. Ping: echo the challenge, store nothing
+  // 5. Ping: echo the challenge, store nothing
   if (payload.kind === "ping") return Response.json({ challenge: payload.challenge });
 
-  // 5. Samples: upserts first, then deletes. Other kinds are ignored.
+  // 6. Samples: upserts first, then deletes. Other kinds are ignored.
   if (payload.kind === "samples") {
     await store.upsert(payload.samples, payload.device);
     await store.remove(payload.deleted);
   }
-  return new Response(null, { status: 204 });
+  return status(204);
 }
 ```
 
 Before you deploy, check your receiver against `vectors/vectors.json`. Every case marked `"accept": true` must get `2xx`, and every other case must be rejected, preferably with the status it lists. `vectors/README.md` explains the format.
 
 The checker in the public spec repo (https://github.com/lawrencebrown/minimal-sync-spec) sends every case to your running receiver for you. Clone it, then from its root, with Node 22.18 or later:
-1. Start your receiver with `MINIMAL_SYNC_SECRET` set to the public test secret, `ms_AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`.
+1. Start your receiver unclaimed, with empty storage, no `MINIMAL_SYNC_SECRET`, and `MINIMAL_SYNC_CLAIM_CODE` set to the public test code, `mc_AAECAwQFBgcICQoLDA0ODw`. The first cases claim it with the public test secret, `ms_AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`; the rest use that secret.
 2. Run the checker against its URL:
    ```
    node tools/vectors/check.ts http://localhost:7333/
    ```
 
-Run it against a local or test deployment, because accepted cases store test samples.
+Run it against a local or test deployment, because accepted cases store test samples and the test secret. Before the real deployment, clear that storage and set your own claim code.
 
 ## 10. Telling the user it's ready
 
 When the receiver is deployed, give the user this link so they can finish setup on their phone, and show it as a QR code if you can:
 
 ```
-minimalsync://connect?url=<your endpoint URL, percent-encoded>
+minimalsync://connect?url=<your endpoint URL, percent-encoded>&code=<your claim code>
 ```
+
+The claim code is URL-safe as it is. Opening the link claims the receiver, then runs the two pings.
 
 The URL must be `https://`. Plain `http://` is accepted only for `localhost`, `*.local` hosts and private IP addresses, which is useful while testing on your own network.

@@ -2,8 +2,9 @@
 //
 //   node tools/vectors/check-reference.ts [path/to/RECEIVER.md]
 //
-// Extracts the doc's only ```ts block, serves its handle() on a system-picked local port
-// with the public test secret and an in-memory store, sends every live case, then checks
+// Extracts the doc's only ```ts block, serves its handle() on a system-picked local port,
+// unclaimed with the public test claim code and an in-memory store, sends every live case
+// (the claim cases first), then checks that the saved secret is the test secret and
 // the store holds exactly what a correct receiver would hold. Exit code 1 on any failure.
 
 import { createServer, type IncomingMessage } from "node:http";
@@ -11,7 +12,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { buildVectors, SECRET } from "./cases.ts";
+import { buildVectors, CLAIM_CODE, SECRET } from "./cases.ts";
 import { expectedStore, runLive } from "./live.ts";
 
 const docPath = process.argv[2] ?? fileURLToPath(new URL("../../spec/RECEIVER.md", import.meta.url));
@@ -29,11 +30,14 @@ try {
   await writeFile(file, blocks[0]);
   const ref = await import(pathToFileURL(file).href);
 
-  const keys = await ref.deriveKeys(SECRET);
+  const config = { claimCode: CLAIM_CODE };
   const store = new Map<string, unknown>();
+  let savedSecret: string | null = null;
   const memory = {
     upsert: async (samples: { id: string }[]) => { for (const s of samples) store.set(s.id, s); },
     remove: async (ids: string[]) => { for (const id of ids) store.delete(id); },
+    loadSecret: async () => savedSecret,
+    saveSecret: async (secret: string) => { savedSecret ??= secret; },
   };
 
   // node:http request -> Request, Response -> node:http response
@@ -44,7 +48,7 @@ try {
     for (const [k, v] of Object.entries(req.headers)) if (typeof v === "string") headers.set(k, v);
     const init: RequestInit = { method: req.method, headers };
     if (req.method !== "GET" && req.method !== "HEAD") init.body = Buffer.concat(chunks);
-    const out: Response = await ref.handle(new Request(`http://localhost${req.url}`, init), keys, memory);
+    const out: Response = await ref.handle(new Request(`http://localhost${req.url}`, init), config, memory);
     res.writeHead(out.status, Object.fromEntries(out.headers));
     res.end(Buffer.from(await out.arrayBuffer()));
   });
@@ -55,6 +59,7 @@ try {
   const vectors = buildVectors(Math.floor(Date.now() / 1000), { random: true });
   failures += await runLive(url, vectors);
 
+  savedSecret === SECRET ? console.log("  ok    the claim saved the test secret") : (failures++, console.log("  FAIL  the saved secret is not the test secret"));
   const want = expectedStore(vectors);
   const allowed = new Set([...want.mustHold, ...want.mayHold]);
   const missing = want.mustHold.filter((id) => !store.has(id));

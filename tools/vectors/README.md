@@ -34,7 +34,7 @@ Check a running receiver:
 node tools/vectors/check.ts http://localhost:8787/
 ```
 
-The receiver must use the public test secret `ms_AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`. The checker builds every case again with the current time and fresh random ids, sends each one, and checks the answer:
+Start the receiver unclaimed, with empty storage, no `MINIMAL_SYNC_SECRET`, and `MINIMAL_SYNC_CLAIM_CODE=mc_AAECAwQFBgcICQoLDA0ODw` (the public test code). The first cases claim it with the public test secret `ms_AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`, and the rest use that secret. Run it again later against the same storage and it still passes: the test secret claims again with `200`. The checker builds every case again with the current time and fresh random ids, sends each one, and checks the answer:
 - Every accepted case must get `2xx`, and pings must echo the challenge.
 - Every other case must be rejected. A rejection with a status other than the listed one is a warning, not a failure.
 
@@ -48,6 +48,6 @@ The exit code is `0` when every check passes and `1` otherwise.
 node tools/vectors/check-reference.ts
 ```
 
-This keeps the code in the doc honest. It extracts the doc's only ```` ```ts ```` block and serves its `handle()` on a local port picked by the system, with the public test secret and an in-memory store. Then it sends every live case and checks two things: every answer is right, and the store ends up holding exactly what a correct receiver would hold.
+This keeps the code in the doc honest. It extracts the doc's only ```` ```ts ```` block and serves its `handle()` on a local port picked by the system, unclaimed, with the public test claim code and an in-memory store. Then it sends every live case and checks two things: every answer is right, and the store ends up holding exactly what a correct receiver would hold.
 
 It fails if the doc has more or fewer than one `ts` block. To check an edited copy of the doc, pass its path: `node tools/vectors/check-reference.ts path/to/RECEIVER.md`.

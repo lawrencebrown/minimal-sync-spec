@@ -1,10 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Minimal Sync request body, version 1",
-  "description": "The body of a request from the Minimal Sync app. A body with an \"alg\" field is an encrypted envelope; decrypting its \"ct\" gives a payload. Any other body is a payload in signed-only mode. Unknown fields are allowed everywhere and receivers must ignore them. See RECEIVER.md.",
+  "description": "The body of a request from the Minimal Sync app. A body with an \"alg\" field is an encrypted envelope; decrypting its \"ct\" gives a payload. A body with kind \"claim\" is a claim, always plain JSON. Any other body is a payload in signed-only mode. Unknown fields are allowed everywhere and receivers must ignore them. See RECEIVER.md.",
   "if": { "type": "object", "required": ["alg"], "properties": { "alg": true } },
   "then": { "$ref": "#/$defs/envelope" },
-  "else": { "$ref": "#/$defs/payload" },
+  "else": {
+    "if": { "type": "object", "required": ["kind"], "properties": { "kind": { "const": "claim" } } },
+    "then": { "$ref": "#/$defs/claim" },
+    "else": { "$ref": "#/$defs/payload" }
+  },
 
   "$defs": {
     "timestamp": {
@@ -39,6 +43,27 @@
           "type": "string",
           "allOf": [{ "$ref": "#/$defs/base64" }],
           "minLength": 24
+        }
+      }
+    },
+
+    "claim": {
+      "title": "Claim",
+      "description": "Sent once, when the user connects: gives an unclaimed receiver its secret. Plain JSON, signed with the signing key derived from \"secret\". See RECEIVER.md section 5.",
+      "type": "object",
+      "required": ["schema", "kind", "code", "secret"],
+      "properties": {
+        "schema": { "const": 1 },
+        "kind": { "const": "claim" },
+        "code": {
+          "description": "The receiver's claim code: mc_ + base64url (no padding) of 16 random bytes.",
+          "type": "string",
+          "pattern": "^mc_[A-Za-z0-9_-]{22}$"
+        },
+        "secret": {
+          "description": "The user's secret: ms_ + base64url (no padding) of 32 random bytes.",
+          "type": "string",
+          "pattern": "^ms_[A-Za-z0-9_-]{43}$"
         }
       }
     },

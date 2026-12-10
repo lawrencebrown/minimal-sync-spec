@@ -8,17 +8,22 @@ import { createCipheriv, createHash, createHmac, hkdfSync, randomBytes } from "n
 // The test secret is bytes 0x00..0x1f. It is public: never use it for real data.
 export const SECRET_BYTES = Buffer.from(Array.from({ length: 32 }, (_, i) => i));
 export const SECRET = "ms_" + SECRET_BYTES.toString("base64url");
+// The test claim code is bytes 0x00..0x0f. Public too: a test receiver starts with
+// MINIMAL_SYNC_CLAIM_CODE set to it and no MINIMAL_SYNC_SECRET, and the claim cases come first.
+export const CLAIM_CODE = "mc_" + Buffer.from(Array.from({ length: 16 }, (_, i) => i)).toString("base64url");
+// A second secret, bytes 0x20..0x3f, for the claim that must get 409.
+export const OTHER_SECRET = "ms_" + Buffer.from(Array.from({ length: 32 }, (_, i) => i + 32)).toString("base64url");
 // 2026-12-10T20:00:00Z, the "current time" for checking vectors.json offline.
 export const FIXED_NOW = 1796932800;
 
 export type Expect =
   | { accept: true; status?: number; response?: unknown; upsert: string[]; delete: string[]; mayUpsert?: string[] }
-  | { accept: false; status: 400 | 401 };
+  | { accept: false; status: 400 | 401 | 403 | 409 };
 
 export type Case = {
   name: string;
   description: string;
-  mode: "signed" | "encrypted";
+  mode: "signed" | "encrypted" | "claim";
   headers: Record<string, string>;
   body: string;
   plaintext?: string;
@@ -33,6 +38,7 @@ export type Vectors = {
   nowIso: string;
   secret: string;
   secretHex: string;
+  claimCode: string;
   keys: { signHex: string; encHex: string; signWhsec: string };
   cases: Case[];
 };
@@ -107,6 +113,28 @@ export function buildVectors(now: number, opts: { random?: boolean } = {}): Vect
   const r400: Expect = { accept: false, status: 400 };
 
   const cases: Case[] = [];
+
+  // ---- claim (RECEIVER.md section 5): first, while the receiver is unclaimed ----
+  // A claim body is plain JSON, signed with keys derived from the secret it carries.
+  const claim = (name: string, description: string, o: { code?: string; secret?: string; signKey?: Buffer }, expect: Expect): Case => {
+    const body = JSON.stringify({ schema: 1, kind: "claim", code: o.code ?? CLAIM_CODE, secret: o.secret ?? SECRET });
+    const id = msgId(name);
+    const t = String(now);
+    return { name, description, mode: "claim",
+      headers: { "webhook-id": id, "webhook-timestamp": t, "webhook-signature": hmac(o.signKey ?? keys.sign, id, t, body) },
+      body, expect };
+  };
+  const claimed: Expect = { accept: true, status: 200, upsert: [], delete: [] };
+  cases.push(claim("claim-wrong-code", "A claim with the wrong code. Answer 403 and stay unclaimed.",
+    { code: "mc_" + bytes("wrong code", 16).toString("base64url") }, { accept: false, status: 403 }));
+  cases.push(claim("claim-wrong-signature", "The right code and secret, but signed with another key. Answer 401 and stay unclaimed.",
+    { signKey: wrongKey }, r401));
+  cases.push(claim("claim-malformed-secret", "The right code, but the secret is not an ms_ secret of 32 bytes. Answer 400 and stay unclaimed.",
+    { secret: "ms_tooshort" }, r400));
+  cases.push(claim("claim", "The right code and the test secret. Save the secret and answer 200.", {}, claimed));
+  cases.push(claim("claim-again", "The same claim again, as a retry after a lost answer. Answer 200: the secret is the same.", {}, claimed));
+  cases.push(claim("claim-other-secret", "The right code with a different secret, after the receiver was claimed. Answer 409 and keep the first secret.",
+    { secret: OTHER_SECRET, signKey: deriveKeys(Buffer.from(OTHER_SECRET.slice(3), "base64url")).sign }, { accept: false, status: 409 }));
 
   // ---- accepted ----
   cases.push(signed("signed-samples", "Signed-only mode: four samples (one per common type) and one deletion.", P, stored));
@@ -190,6 +218,7 @@ export function buildVectors(now: number, opts: { random?: boolean } = {}): Vect
     nowIso: iso(now),
     secret: SECRET,
     secretHex: SECRET_BYTES.toString("hex"),
+    claimCode: CLAIM_CODE,
     keys: { signHex: keys.sign.toString("hex"), encHex: keys.enc.toString("hex"), signWhsec: "whsec_" + keys.sign.toString("base64") },
     cases,
   };
