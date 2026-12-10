@@ -6,13 +6,20 @@ import { buildVectors, type Vectors } from "./cases.ts";
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 // Returns the number of failures. Pass `vectors` to reuse a set you need afterwards.
-export async function runLive(url: string, vectors: Vectors = buildVectors(Math.floor(Date.now() / 1000), { random: true })): Promise<number> {
+// Each case is rebuilt with the clock (rounded up) just before it is sent, so the 299/301-second timestamp
+// cases stay on the right side of the 5-minute window however long the run takes. Sample ids are fixed, so
+// a `vectors` set built earlier still describes what ends up stored.
+const fresh = (name: string) =>
+  buildVectors(Math.ceil(Date.now() / 1000), { random: true }).cases.find((c) => c.name === name)!;
+
+export async function runLive(url: string, vectors: Vectors = buildVectors(Math.ceil(Date.now() / 1000), { random: true })): Promise<number> {
   let failures = 0;
   const pass = (msg: string) => console.log(`  ok    ${msg}`);
   const fail = (msg: string) => { failures++; console.log(`  FAIL  ${msg}`); };
   const warn = (msg: string) => console.log(`  warn  ${msg}`);
 
-  for (const c of vectors.cases) {
+  for (const planned of vectors.cases) {
+    const c = fresh(planned.name);
     let res: Response;
     try {
       res = await fetch(url, { method: "POST", redirect: "manual", body: c.body,

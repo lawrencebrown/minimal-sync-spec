@@ -1,14 +1,10 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Minimal Sync request body, version 1",
-  "description": "The body of a request from the Minimal Sync app. A body with an \"alg\" field is an encrypted envelope; decrypting its \"ct\" gives a payload. A body with kind \"claim\" is a claim, always plain JSON. Any other body is a payload in signed-only mode. Unknown fields are allowed everywhere and receivers must ignore them. See RECEIVER.md.",
-  "if": { "type": "object", "required": ["alg"], "properties": { "alg": true } },
-  "then": { "$ref": "#/$defs/envelope" },
-  "else": {
-    "if": { "type": "object", "required": ["kind"], "properties": { "kind": { "const": "claim" } } },
-    "then": { "$ref": "#/$defs/claim" },
-    "else": { "$ref": "#/$defs/payload" }
-  },
+  "description": "The body of a request from the Minimal Sync app: a claim (kind \"claim\", always plain JSON) or an encrypted envelope, whose decrypted \"ct\" is a payload. A plain payload body is rejected. Unknown fields are allowed everywhere and receivers must ignore them. See RECEIVER.md.",
+  "if": { "type": "object", "required": ["kind"], "properties": { "kind": { "const": "claim" } } },
+  "then": { "$ref": "#/$defs/claim" },
+  "else": { "$ref": "#/$defs/envelope" },
 
   "$defs": {
     "timestamp": {
@@ -69,7 +65,7 @@
     },
 
     "payload": {
-      "title": "Plaintext payload",
+      "title": "Payload (the decrypted ct of an envelope)",
       "type": "object",
       "required": ["schema", "kind", "sentAt", "device", "tz"],
       "properties": {

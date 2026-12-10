@@ -3,7 +3,7 @@
 > Minimal Sync is an iPhone app that sends the Apple Health data a user chooses to an HTTPS endpoint (a "receiver") that the user's own agent builds. The files below define everything a receiver needs. Contract version 1.
 
 - Start with the receiver contract. It is complete on its own and includes TypeScript reference code that runs on Cloudflare Workers, Vercel, Deno, Bun and Node.
-- Every request is signed (Standard Webhooks v1). In encrypted mode the body is also AES-256-GCM encrypted. Both keys come from one user secret (`ms_…`), which belongs in a platform secret named `MINIMAL_SYNC_SECRET`.
+- Every request is signed (Standard Webhooks v1), and every body except the claim is AES-256-GCM encrypted. Both keys come from one user secret (`ms_…`), which the phone gives the receiver when it claims it with the code in `MINIMAL_SYNC_CLAIM_CODE`.
 - The secret in the test vectors is public test data. Never use it for real data.
 
 ## Contract

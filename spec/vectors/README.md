@@ -22,7 +22,7 @@ The secret in this file is public test data. Never use it for real data.
 | Field | Meaning |
 |---|---|
 | `name`, `description` | What the case tests. |
-| `mode` | `signed`, `encrypted` or `claim`. A claim body is plain JSON, signed with keys derived from the secret in it (`RECEIVER.md` section 5). |
+| `mode` | `encrypted`, `claim` or `plain`. A claim body is plain JSON, signed with keys derived from the secret in it (`RECEIVER.md` section 5). Every other request is encrypted; the `plain` cases are correctly signed bodies that aren't, and must get `400`. |
 | `headers` | The `webhook-id`, `webhook-timestamp` and `webhook-signature` headers. Some cases leave one out on purpose. |
 | `body` | The exact request body. Encode it as UTF-8: some samples contain `’`. |
 | `plaintext` | Encrypted cases only: the exact plaintext that was encrypted. |

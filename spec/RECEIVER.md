@@ -16,7 +16,7 @@ A receiver MUST:
 2. Read the **raw body bytes** before parsing anything.
 3. Reject a `webhook-timestamp` more than **5 minutes** from its own clock, in either direction.
 4. Verify `webhook-signature` against the signing key, using a constant-time comparison.
-5. If the body has an `alg` field, **decrypt** it with the encryption key, using AAD = `webhook-id`.
+5. **Decrypt** every body except a claim with the encryption key, using AAD = `webhook-id`. Answer `400` to a body that isn't encrypted.
 6. For `kind: "ping"`, answer `200` with `{"challenge": "<the ping's challenge>"}`.
 7. For `kind: "samples"`, **upsert** every sample by `id`, then **delete** every id in `deleted`.
 8. Answer `2xx` within **30 seconds**.
@@ -41,7 +41,7 @@ Derive the keys once for each secret, not on every request.
 
 **Receivers set up by hand.** If `MINIMAL_SYNC_SECRET` is set as a platform secret, use it instead of a saved one, and answer `409` to every claim. Links without a code keep working for such receivers.
 
-**A new secret.** To give the same receiver a new secret, delete the saved secret, set a new `MINIMAL_SYNC_CLAIM_CODE`, and give the user a new link. Switching between encrypted and signed-only mode needs none of this: the same secret serves both.
+**A new secret.** To give the same receiver a new secret, delete the saved secret, set a new `MINIMAL_SYNC_CLAIM_CODE`, and give the user a new link.
 
 ## 2. The request
 
@@ -57,15 +57,11 @@ The method is `POST`, sent to exactly the URL the user gave the app. Make sure t
 
 Bodies are at most 1 MB, holding at most 1,000 samples. Your platform must accept 1 MB bodies.
 
-The body takes one of two forms, depending on the mode the user chose:
-
-- **Encrypted mode** (the default). The body is an envelope:
-  ```json
-  { "v": 1, "alg": "A256GCM", "nonce": "<base64>", "ct": "<base64>" }
-  ```
-- **Signed-only mode.** The body is the plaintext payload (section 4) itself.
-
-Tell the modes apart by the `alg` field. Accept both: it costs nothing, and the user may switch modes when re-pairing.
+Every body except a claim (section 5) is an encrypted envelope:
+```json
+{ "v": 1, "alg": "A256GCM", "nonce": "<base64>", "ct": "<base64>" }
+```
+Decrypting `ct` gives the payload (section 4). Health data never travels as plain JSON, so it never shows up readable in platform logs. A correctly signed body that isn't an envelope gets `400`.
 
 ## 3. Checking a request
 
@@ -84,7 +80,7 @@ The checks follow the [Standard Webhooks](https://www.standardwebhooks.com) spec
 
 You still need to decrypt encrypted bodies yourself.
 
-### Decryption (encrypted mode only)
+### Decryption
 
 - The algorithm is AES-256-GCM with the encryption key.
 - `nonce` is 12 bytes, base64-encoded.
@@ -194,7 +190,7 @@ Never log a claim's body. After the claim, check every other request with the sa
 ### The two pings
 
 1. The app sends a ping with a **deliberately wrong signature**. Your receiver must **not** answer `2xx`.
-2. The app sends a correctly signed ping (encrypted, in encrypted mode). Your receiver must answer `200` with this JSON body:
+2. The app sends a correctly signed, encrypted ping. Your receiver must answer `200` with this JSON body:
    ```json
    { "challenge": "<the challenge string from the ping>" }
    ```
@@ -253,7 +249,7 @@ The app never drops data. It retries a failed batch until it gets a `2xx`. Deliv
 
 - Keep the saved secret as safe as the data. Anyone who has it can read the data and forge requests. Never return it from any endpoint or write it to logs.
 - Keep `MINIMAL_SYNC_CLAIM_CODE` in your platform's secret store. It only matters until the claim: after that every other claim gets `409`.
-- Never log request bodies or decrypted payloads. In signed-only mode the body is readable health data, so turn off body logging on your platform if you can.
+- Never log decrypted payloads or claim bodies. A claim body carries the secret.
 - Your receiver URL is public, and the signature check is what protects it. If you also build a way to **read** the data (an API, a dashboard, an MCP server), give it its own authentication.
 
 ## 9. Reference code (TypeScript, WebCrypto only)
@@ -375,19 +371,14 @@ export async function handle(req: Request, config: Config, store: Store): Promis
   const keys = await keysFor(secret);
   if (!(await verify(keys.sign, id, ts, sigs, body))) return status(401);
 
-  // 4. Parse, and decrypt in encrypted mode
+  // 4. Decrypt. Every body except a claim is an encrypted envelope; anything else gets 400.
   let payload: any;
   try {
-    if (json === null) throw new Error("not JSON");
-    if ("alg" in json) {
-      if (json.v !== 1 || json.alg !== "A256GCM") throw new Error("unknown envelope");
-      const plain = await crypto.subtle.decrypt(
-        { name: "AES-GCM", iv: b64(json.nonce), additionalData: utf8.encode(id), tagLength: 128 },
-        keys.enc, b64(json.ct));
-      payload = JSON.parse(new TextDecoder().decode(plain));
-    } else {
-      payload = json;
-    }
+    if (json === null || json.v !== 1 || json.alg !== "A256GCM") throw new Error("not an encrypted envelope");
+    const plain = await crypto.subtle.decrypt(
+      { name: "AES-GCM", iv: b64(json.nonce), additionalData: utf8.encode(id), tagLength: 128 },
+      keys.enc, b64(json.ct));
+    payload = JSON.parse(new TextDecoder().decode(plain));
     if (payload.schema !== 1) throw new Error("unsupported schema");
   } catch {
     return status(400);

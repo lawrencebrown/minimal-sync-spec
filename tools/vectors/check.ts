@@ -83,14 +83,11 @@ async function judge(c: Case, now: number, state: State): Promise<Verdict> {
   let plaintext: string;
   let payload: any;
   try {
+    // Every request except a claim is encrypted; a plain body is rejected.
     const json = JSON.parse(c.body);
-    if ("alg" in json) {
-      if (json.v !== 1 || json.alg !== "A256GCM") throw new Error("envelope");
-      plaintext = new TextDecoder().decode(await crypto.subtle.decrypt(
-        { name: "AES-GCM", iv: b64(json.nonce), additionalData: utf8.encode(id), tagLength: 128 }, keys.enc, b64(json.ct)));
-    } else {
-      plaintext = c.body;
-    }
+    if (json.v !== 1 || json.alg !== "A256GCM") throw new Error("not an encrypted envelope");
+    plaintext = new TextDecoder().decode(await crypto.subtle.decrypt(
+      { name: "AES-GCM", iv: b64(json.nonce), additionalData: utf8.encode(id), tagLength: 128 }, keys.enc, b64(json.ct)));
     payload = JSON.parse(plaintext);
     if (payload.schema !== 1) throw new Error("schema");
   } catch {

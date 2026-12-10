@@ -23,7 +23,7 @@ export type Expect =
 export type Case = {
   name: string;
   description: string;
-  mode: "signed" | "encrypted" | "claim";
+  mode: "encrypted" | "claim" | "plain";
   headers: Record<string, string>;
   body: string;
   plaintext?: string;
@@ -86,17 +86,18 @@ export function buildVectors(now: number, opts: { random?: boolean } = {}): Vect
   const PING = JSON.stringify({ ...envelope, kind: "ping", samples: [], deleted: [], challenge });
 
   // ---- builders ----
-  const signed = (name: string, description: string, body: string, expect: Expect, ts = now): Case => {
+  // A signed body that isn't encrypted. Only claims may be plain, so every other plain case is rejected.
+  const plain = (name: string, description: string, body: string, expect: Expect, ts = now): Case => {
     const id = msgId(name);
     const t = String(ts);
-    return { name, description, mode: "signed",
+    return { name, description, mode: "plain",
       headers: { "webhook-id": id, "webhook-timestamp": t, "webhook-signature": hmac(keys.sign, id, t, body) },
       body, expect };
   };
   const encrypted = (name: string, description: string, plaintext: string, expect: Expect,
-    o: { aadId?: string; encKey?: Buffer; tamper?: boolean; v?: number } = {}): Case => {
+    o: { aadId?: string; encKey?: Buffer; tamper?: boolean; v?: number; ts?: number } = {}): Case => {
     const id = msgId(name);
-    const t = String(now);
+    const t = String(o.ts ?? now);
     const nonce = bytes("nonce " + name, 12);
     const c = createCipheriv("aes-256-gcm", o.encKey ?? keys.enc, nonce);
     c.setAAD(Buffer.from(o.aadId ?? id, "utf8"));
@@ -136,19 +137,17 @@ export function buildVectors(now: number, opts: { random?: boolean } = {}): Vect
   cases.push(claim("claim-other-secret", "The right code with a different secret, after the receiver was claimed. Answer 409 and keep the first secret.",
     { secret: OTHER_SECRET, signKey: deriveKeys(Buffer.from(OTHER_SECRET.slice(3), "base64url")).sign }, { accept: false, status: 409 }));
 
-  // ---- accepted ----
-  cases.push(signed("signed-samples", "Signed-only mode: four samples (one per common type) and one deletion.", P, stored));
-  cases.push(encrypted("encrypted-samples", "Encrypted mode: the same payload as signed-samples.", P, stored));
-  cases.push(signed("signed-ping", "Signed-only ping. Answer 200 with the challenge.", PING, pong));
-  cases.push(encrypted("encrypted-ping", "Encrypted ping, as sent in pairing step 2. Answer 200 with the challenge.", PING, pong));
+  // ---- accepted: every request except a claim is encrypted ----
+  cases.push(encrypted("encrypted-samples", "Four samples (one per common type) and one deletion.", P, stored));
+  cases.push(encrypted("encrypted-ping", "A ping, as sent in pairing step 2. Answer 200 with the challenge.", PING, pong));
   {
-    const c = signed("several-signatures", "Three signatures: a wrong v1, an unknown v2, then the right v1. Any matching v1 is enough.", P, stored);
+    const c = encrypted("several-signatures", "Three signatures: a wrong v1, an unknown v2, then the right v1. Any matching v1 is enough.", P, stored);
     const id = c.headers["webhook-id"], t = c.headers["webhook-timestamp"];
-    c.headers["webhook-signature"] = `${hmac(wrongKey, id, t, P)} v2,${bytes("v2 sig", 32).toString("base64")} ${c.headers["webhook-signature"]}`;
+    c.headers["webhook-signature"] = `${hmac(wrongKey, id, t, c.body)} v2,${bytes("v2 sig", 32).toString("base64")} ${c.headers["webhook-signature"]}`;
     cases.push(c);
   }
-  cases.push(signed("timestamp-299s-old", "Timestamp 299 seconds before now: inside the 5-minute window.", P, stored, now - 299));
-  cases.push(signed("unknown-kind", "A kind this version doesn't define, with no arrays. Answer 2xx and store nothing.",
+  cases.push(encrypted("timestamp-299s-old", "Timestamp 299 seconds before now: inside the 5-minute window.", P, stored, { ts: now - 299 }));
+  cases.push(encrypted("unknown-kind", "A kind this version doesn't define, with no arrays. Answer 2xx and store nothing.",
     JSON.stringify({ ...envelope, kind: "futureKind" }), { accept: true, upsert: [], delete: [] }));
   {
     const unknownId = "5C8E2F1A-6B4D-4E9C-A7F3-0B2D8E6A4C19";
@@ -164,41 +163,41 @@ export function buildVectors(now: number, opts: { random?: boolean } = {}): Vect
   }
   {
     const id = "7B1D9F3E-2A6C-4E85-B0D4-8C3F1A5E7D62";
-    cases.push(signed("upsert-then-delete", "The same id in samples and deleted. Upserts run first, so the sample ends up deleted.",
+    cases.push(encrypted("upsert-then-delete", "The same id in samples and deleted. Upserts run first, so the sample ends up deleted.",
       JSON.stringify({ ...envelope, kind: "samples", samples: [{ ...samples[0], id }], deleted: [id] }),
       { accept: true, upsert: [id], delete: [id] }));
   }
 
   // ---- rejected: signature and timestamp (401) ----
   {
-    const c = signed("ping-wrong-signature", "Pairing step 1: a ping signed with the wrong key. Must not get 2xx.", PING, r401);
-    c.headers["webhook-signature"] = hmac(wrongKey, c.headers["webhook-id"], c.headers["webhook-timestamp"], PING);
+    const c = encrypted("ping-wrong-signature", "Pairing step 1: a ping signed with the wrong key. Must not get 2xx.", PING, r401);
+    c.headers["webhook-signature"] = hmac(wrongKey, c.headers["webhook-id"], c.headers["webhook-timestamp"], c.body);
     cases.push(c);
   }
   {
-    const c = signed("missing-signature", "No webhook-signature header.", P, r401);
+    const c = encrypted("missing-signature", "No webhook-signature header.", P, r401);
     delete c.headers["webhook-signature"];
     cases.push(c);
   }
   {
-    const c = signed("only-v2-signature", "The right signature value, but labelled v2. Only v1 counts.", P, r401);
+    const c = encrypted("only-v2-signature", "The right signature value, but labelled v2. Only v1 counts.", P, r401);
     c.headers["webhook-signature"] = c.headers["webhook-signature"].replace(/^v1,/, "v2,");
     cases.push(c);
   }
-  cases.push(signed("timestamp-301s-old", "Correctly signed, but 301 seconds old.", P, r401, now - 301));
-  cases.push(signed("timestamp-301s-ahead", "Correctly signed, but 301 seconds in the future.", P, r401, now + 301));
+  cases.push(encrypted("timestamp-301s-old", "Correctly signed, but 301 seconds old.", P, r401, { ts: now - 301 }));
+  cases.push(encrypted("timestamp-301s-ahead", "Correctly signed, but 301 seconds in the future.", P, r401, { ts: now + 301 }));
   {
-    const c = signed("body-changed-after-signing", "The body was changed after signing (66.7 became 67.7).", P, r401);
-    c.body = P.replace("66.7", "67.7");
+    const c = encrypted("body-changed-after-signing", "The body was changed after signing: a space was added after the first comma.", P, r401);
+    c.body = c.body.replace(",", ", ");
     cases.push(c);
   }
   {
-    const c = signed("id-changed-after-signing", "The webhook-id header was changed after signing.", P, r401);
+    const c = encrypted("id-changed-after-signing", "The webhook-id header was changed after signing.", P, r401);
     c.headers["webhook-id"] = msgId("someone else");
     cases.push(c);
   }
   {
-    const c = signed("timestamp-changed-after-signing", "The webhook-timestamp header was changed by one second after signing.", P, r401);
+    const c = encrypted("timestamp-changed-after-signing", "The webhook-timestamp header was changed by one second after signing.", P, r401);
     c.headers["webhook-timestamp"] = String(now - 1);
     cases.push(c);
   }
@@ -208,8 +207,10 @@ export function buildVectors(now: number, opts: { random?: boolean } = {}): Vect
   cases.push(encrypted("wrong-aad", "Encrypted with a different webhook-id as AAD. Decryption fails.", P, r400, { aadId: msgId("someone else") }));
   cases.push(encrypted("encrypted-with-signing-key", "Encrypted with the signing key instead of the encryption key. Decryption fails.", P, r400, { encKey: keys.sign }));
   cases.push(encrypted("envelope-v2", "An envelope version this receiver doesn't know.", P, r400, { v: 2 }));
-  cases.push(signed("schema-2", "A payload schema version this receiver doesn't know.", JSON.stringify({ ...JSON.parse(P), schema: 2 }), r400));
-  cases.push(signed("not-json", "Correctly signed, but the body is not JSON.", "this is not json", r400));
+  cases.push(encrypted("schema-2", "A payload schema version this receiver doesn't know.", JSON.stringify({ ...JSON.parse(P), schema: 2 }), r400));
+  cases.push(plain("plain-samples", "Correctly signed samples, but not encrypted. Only a claim may be plain JSON: answer 400 and store nothing.", P, r400));
+  cases.push(plain("plain-ping", "A correctly signed ping, but not encrypted. Answer 400: never echo the challenge.", PING, r400));
+  cases.push(plain("not-json", "Correctly signed, but the body is not JSON.", "this is not json", r400));
 
   return {
     description: "Minimal Sync contract test vectors. See README.md in this folder. The secret is public test data: never use it for real data.",

@@ -56,7 +56,7 @@ try {
   const url = `http://127.0.0.1:${(server.address() as { port: number }).port}/`;
 
   console.log(`Reference code from ${docPath}\n`);
-  const vectors = buildVectors(Math.floor(Date.now() / 1000), { random: true });
+  const vectors = buildVectors(Math.ceil(Date.now() / 1000), { random: true });
   failures += await runLive(url, vectors);
 
   savedSecret === SECRET ? console.log("  ok    the claim saved the test secret") : (failures++, console.log("  FAIL  the saved secret is not the test secret"));
