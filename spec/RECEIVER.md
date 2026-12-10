@@ -205,6 +205,7 @@ A ping has the same envelope as a samples request: `kind` is `"ping"`, `samples`
 - Then **delete** every id in `deleted`. Deleting an id you never stored does nothing.
 - Within one request, do all upserts first, then all deletes.
 - Keep `device` on each row if you care which phone sent it. The primary key is still `id` alone.
+- **Stay fast as the data grows.** The first sync sends the whole history: often tens of thousands of samples, in batches of 1,000, one after another. Store each batch in time that depends on the batch, not on everything stored so far: upsert rows into a database table, as below. Don't read, change and rewrite one big file on every request. That gets slower with every batch until a request takes longer than 30 seconds.
 
 A table that works:
 
@@ -241,9 +242,10 @@ CREATE INDEX samples_type_start ON samples (type, start_at);
 | `403` | Claim with a wrong code, or no claim code set up | Shows the connect check as failed |
 | `409` | Claim when a different secret is saved, or `MINIMAL_SYNC_SECRET` is set | Shows the connect check as failed |
 | `413` | Body too large | Halves the batch size and retries |
-| `5xx`, timeout, redirect | Anything else | Retries later |
+| `429`, `500`, `502`, `503`, `504`, timeout | Busy, restarting or slow | Sends the same batch again after 2, 5 and 15 seconds; after a timeout, half as big each time. Then retries later, and tells the user the receiver is busy or slow |
+| Other `5xx`, redirect | Anything else | Retries later |
 
-The app never drops data. It retries a failed batch until it gets a `2xx`. Delivery happens soon after new data appears in Apple Health, **while the phone is unlocked**. It is not real time.
+The app never drops data. It retries a failed batch until it gets a `2xx`. While the app is open it tries again by itself one, two and five minutes after a failure. Delivery happens soon after new data appears in Apple Health, **while the phone is unlocked**. It is not real time.
 
 ## 8. Security
 
