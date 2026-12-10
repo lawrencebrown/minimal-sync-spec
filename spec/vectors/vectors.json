@@ -1,0 +1,427 @@
+{
+  "description": "Minimal Sync contract test vectors. See README.md in this folder. The secret is public test data: never use it for real data.",
+  "version": 1,
+  "now": 1796932800,
+  "nowIso": "2026-12-10T20:00:00.000Z",
+  "secret": "ms_AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+  "secretHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+  "keys": {
+    "signHex": "9954970e40d60987540a51f267f980c3ccedc0fe110512a5bb9d1c8aa2ce1938",
+    "encHex": "5c002d9f2011623ea2ff63851800c5be1dcd13a8fd1858fcb3a405d36d025fd4",
+    "signWhsec": "whsec_mVSXDkDWCYdUClHyZ/mAw8ztwP4RBRKlu50ciqLOGTg="
+  },
+  "cases": [
+    {
+      "name": "signed-samples",
+      "description": "Signed-only mode: four samples (one per common type) and one deletion.",
+      "mode": "signed",
+      "headers": {
+        "webhook-id": "msg_XHpWsrnBQmA3mwotpcXfuA",
+        "webhook-timestamp": "1796932800",
+        "webhook-signature": "v1,eBOl7HD/71qPw1vT3mkogTM+8vKfa/LCjoTFqCq3C7o="
+      },
+      "body": "{\"schema\":1,\"sentAt\":\"2026-12-10T20:00:00.000Z\",\"device\":\"d_IXu7j1r9DwxJNQ9qxj9geA\",\"tz\":\"Europe/London\",\"kind\":\"samples\",\"samples\":[{\"id\":\"6F1C2A9E-3B4D-4E5F-8A9B-0C1D2E3F4A5B\",\"type\":\"bodyMass\",\"value\":66.7,\"unit\":\"kg\",\"start\":\"2026-12-10T07:12:44.000Z\",\"end\":\"2026-12-10T07:12:44.000Z\",\"source\":\"eufy Life\",\"sourceId\":\"com.eufylife.smarthome\",\"meta\":{}},{\"id\":\"0A7E4C21-9B3F-4D86-A1E5-7C2B8F4D6E90\",\"type\":\"steps\",\"value\":412,\"unit\":\"count\",\"start\":\"2026-12-10T08:00:00.000Z\",\"end\":\"2026-12-10T08:09:31.250Z\",\"source\":\"Alex’s iPhone\",\"sourceId\":\"com.apple.health.4C9F1A6B-2E8D-4B7A-8F3C-6D1E9A2B5C04\",\"meta\":{}},{\"id\":\"D2B6F8A3-1C4E-4A97-B5D0-3E8F2A6C9B14\",\"type\":\"sleep\",\"value\":1800,\"unit\":\"s\",\"start\":\"2026-12-10T02:10:00.000Z\",\"end\":\"2026-12-10T02:40:00.000Z\",\"source\":\"Alex’s Apple Watch\",\"sourceId\":\"com.apple.health.81B5E2C4-7D3A-4F1B-9C6E-2A8D5F0B3E71\",\"meta\":{\"stage\":\"asleepDeep\"}},{\"id\":\"9E3A5D7B-4F2C-4B18-8E6A-1D9C3B7F5A28\",\"type\":\"workout\",\"value\":1843,\"unit\":\"s\",\"start\":\"2026-12-10T17:30:05.000Z\",\"end\":\"2026-12-10T18:00:48.000Z\",\"source\":\"Alex’s Apple Watch\",\"sourceId\":\"com.apple.health.81B5E2C4-7D3A-4F1B-9C6E-2A8D5F0B3E71\",\"meta\":{\"activity\":\"running\",\"distanceM\":6012,\"energyKcal\":412,\"avgHeartRate\":151,\"maxHeartRate\":178,\"indoor\":false}}],\"deleted\":[\"3B0D7C1E-5F6A-4B8C-9D0E-1F2A3B4C5D6E\"]}",
+      "expect": {
+        "accept": true,
+        "upsert": [
+          "6F1C2A9E-3B4D-4E5F-8A9B-0C1D2E3F4A5B",
+          "0A7E4C21-9B3F-4D86-A1E5-7C2B8F4D6E90",
+          "D2B6F8A3-1C4E-4A97-B5D0-3E8F2A6C9B14",
+          "9E3A5D7B-4F2C-4B18-8E6A-1D9C3B7F5A28"
+        ],
+        "delete": [
+          "3B0D7C1E-5F6A-4B8C-9D0E-1F2A3B4C5D6E"
+        ]
+      }
+    },
+    {
+      "name": "encrypted-samples",
+      "description": "Encrypted mode: the same payload as signed-samples.",
+      "mode": "encrypted",
+      "headers": {
+        "webhook-id": "msg_mqHiZ0abEzv1Jfb9PrB2PA",
+        "webhook-timestamp": "1796932800",
+        "webhook-signature": "v1,+rPNAIiri/OtQeMGOT2LVyxBI7W3iURN2gN4yBwSSaQ="
+      },
+      "body": "{\"v\":1,\"alg\":\"A256GCM\",\"nonce\":\"ofsC1YH0zyw6eh8s\",\"ct\":\"O4wA7SqOrvBiOiu25bp8VI4yh9115vSF19ID8LR/vO7t9aufYKjaBhR+rVT9AtX08UQy0Zen+Ar1JRJwYaOgy+KzyoIFDsLErBXqoyQtWusqa+dnIi4w50Img+WdMz6vLhf2+Bc4/7OPMys90zjt9hwVBsQQjpkkNa9Km/OQcb2kRCm5V/buCGsuD9ZtIV5wiXlzcpGwMIhBBoKXShIXqOagDXugRzl2+WdZtq6Ang/6y/rLy0neFBFmrg/MgHoG3N/IRG3+pV3O0UkqZPoIZ3FE8/TxNgUPCGDJWjzrMJSUDXuedaKfNeBIBpiyH6eQqFHqSSOZbjWlivaDElQ6su1fATu1GfFLFQUbSd2SU3AePbaakij/ZbH/6aae6BBGxc6cewLo4ZvIhy4Fil+0f3xfFsHSt5UZiTy6fq4ksfA+FaTqqvEis4nPANgvZXhe5SfJyw4dUh8UyoKyKFz5Tw1Kq64ciY8v4FtuXlvnu1Z2rsw4JfQcMkqgYAZqLhIylsYGMJtGfjKb1R4mUrY1ZYAPIW+B31dlgT6l3R2BtyM7juBfyJ5mTerCPToqAv0eyI/M56f4UnI+lPtc9tGF+EeSOmV2VYIkbPorG3NRiJhz6uoQEBnaPm+hcdaaiuSJSJVjvsv72jh25GLFNmdnfLDtHU6oRQwjcDFg8EKfvJewwr2UAS/JJntfW7jpDnbR+HYlh1Eiv0IYHEyjtbh/VjGKH8wFU/1isokCZg3Whb6cDyeuHdj90jlSqXAzUP5I0Dgmdi+5D1QeXU/MXKNVbzGChpVMJOfLLXeejcsetr/xAM7HDGSkTVgWZFsSdv509bb6yh2U5xjSRVEOJOSm9z0QhAnlRctw6RVdnPwvys0QDyZsm2AFK+X6pDpKikBVmiZfJLOjYXRuD3mnhzeaNVbusaDfRt1AcXcVCIdwoJ7taWe5jDwygNCpu6WnH6fjxI1fS1+vWvwoMGsf1bSqSrd5H8gkccQFL6U08EDW7MmbTLqKTVV5N+bK3wR4jfKUcLQJb4VFGuMDiyZVa2mP8Jv0JbuXwVcXH6ss6Agf70m5aOvK+Iq8zpwmQy8mhs5tfmrtWO4bDIk5CRi5OPRf1gFn4C/Y4mLXZGov0yYAlAuR0xUTIAY4QsgQLp29+CHXW4ZzbYEpvEc6M4aGIcAF6KMMY8lY32Sh44qJ2zatZOH4yqo+VioHhWoctLR1pMpqiPd2bvBHY02sETEilAqeDawSKENZ3gzuvg5J8sWTW5YN3qAtQ518bUyd73bR3j1hevHMfsgcx4Ux1SBuFbdFNJjo6FbyzdEpwIIUq3wneLvKjQ/8hmvSWUEB9L6gN80Wg5mupt1ziqexEbsidd6u//qk8OOL6RM3o6YFsb7FhO8jtLiad66SgAWBj0lbat1HKOA69kj0n+ziaI80MRW8lWK5zxIULBCNbpH6MQy0lUl0bnfzM6LVa875tB/dWDdKW5mHXw2ND2wUBovVq6FohdXMU5vaabFJz7Hb5UH1EuhAc2jjUtKXMwHg1fUcFYqFEgcMMR9yk65jGj970yXdxswNtnUU9Fmed+22D5HgFdxcnROZKQe9G61ti2L2yTlILnEpGtZAVlBxKKJOfIyhZxyT4BKTw2AFThUHq0eWwzD5VyQQI/FzBOVQ1gdcZicMDjLxFk68yTGiwq9Q1HmTfWQxjx1dL73yn1mr4+WYaYXrjZFmi9r6pjg0oFJgc9wZ77ZAw1t5D7MHIDgexCM+V+BZ0Xc5OTAF6CiAmkcLUMsYGk7Ubzceis8C\"}",
+      "plaintext": "{\"schema\":1,\"sentAt\":\"2026-12-10T20:00:00.000Z\",\"device\":\"d_IXu7j1r9DwxJNQ9qxj9geA\",\"tz\":\"Europe/London\",\"kind\":\"samples\",\"samples\":[{\"id\":\"6F1C2A9E-3B4D-4E5F-8A9B-0C1D2E3F4A5B\",\"type\":\"bodyMass\",\"value\":66.7,\"unit\":\"kg\",\"start\":\"2026-12-10T07:12:44.000Z\",\"end\":\"2026-12-10T07:12:44.000Z\",\"source\":\"eufy Life\",\"sourceId\":\"com.eufylife.smarthome\",\"meta\":{}},{\"id\":\"0A7E4C21-9B3F-4D86-A1E5-7C2B8F4D6E90\",\"type\":\"steps\",\"value\":412,\"unit\":\"count\",\"start\":\"2026-12-10T08:00:00.000Z\",\"end\":\"2026-12-10T08:09:31.250Z\",\"source\":\"Alex’s iPhone\",\"sourceId\":\"com.apple.health.4C9F1A6B-2E8D-4B7A-8F3C-6D1E9A2B5C04\",\"meta\":{}},{\"id\":\"D2B6F8A3-1C4E-4A97-B5D0-3E8F2A6C9B14\",\"type\":\"sleep\",\"value\":1800,\"unit\":\"s\",\"start\":\"2026-12-10T02:10:00.000Z\",\"end\":\"2026-12-10T02:40:00.000Z\",\"source\":\"Alex’s Apple Watch\",\"sourceId\":\"com.apple.health.81B5E2C4-7D3A-4F1B-9C6E-2A8D5F0B3E71\",\"meta\":{\"stage\":\"asleepDeep\"}},{\"id\":\"9E3A5D7B-4F2C-4B18-8E6A-1D9C3B7F5A28\",\"type\":\"workout\",\"value\":1843,\"unit\":\"s\",\"start\":\"2026-12-10T17:30:05.000Z\",\"end\":\"2026-12-10T18:00:48.000Z\",\"source\":\"Alex’s Apple Watch\",\"sourceId\":\"com.apple.health.81B5E2C4-7D3A-4F1B-9C6E-2A8D5F0B3E71\",\"meta\":{\"activity\":\"running\",\"distanceM\":6012,\"energyKcal\":412,\"avgHeartRate\":151,\"maxHeartRate\":178,\"indoor\":false}}],\"deleted\":[\"3B0D7C1E-5F6A-4B8C-9D0E-1F2A3B4C5D6E\"]}",
+      "nonce": "ofsC1YH0zyw6eh8s",
+      "expect": {
+        "accept": true,
+        "upsert": [
+          "6F1C2A9E-3B4D-4E5F-8A9B-0C1D2E3F4A5B",
+          "0A7E4C21-9B3F-4D86-A1E5-7C2B8F4D6E90",
+          "D2B6F8A3-1C4E-4A97-B5D0-3E8F2A6C9B14",
+          "9E3A5D7B-4F2C-4B18-8E6A-1D9C3B7F5A28"
+        ],
+        "delete": [
+          "3B0D7C1E-5F6A-4B8C-9D0E-1F2A3B4C5D6E"
+        ]
+      }
+    },
+    {
+      "name": "signed-ping",
+      "description": "Signed-only ping. Answer 200 with the challenge.",
+      "mode": "signed",
+      "headers": {
+        "webhook-id": "msg_T53bTvG5X78fjP6XDM5CsA",
+        "webhook-timestamp": "1796932800",
+        "webhook-signature": "v1,KNQN7TP8+prQc2RJy6pEzPgs97/kEbgoDMiQFRQvTE0="
+      },
+      "body": "{\"schema\":1,\"sentAt\":\"2026-12-10T20:00:00.000Z\",\"device\":\"d_IXu7j1r9DwxJNQ9qxj9geA\",\"tz\":\"Europe/London\",\"kind\":\"ping\",\"samples\":[],\"deleted\":[],\"challenge\":\"chal_GsJLghFt3QL3M1aQ03cdnw\"}",
+      "expect": {
+        "accept": true,
+        "status": 200,
+        "response": {
+          "challenge": "chal_GsJLghFt3QL3M1aQ03cdnw"
+        },
+        "upsert": [],
+        "delete": []
+      }
+    },
+    {
+      "name": "encrypted-ping",
+      "description": "Encrypted ping, as sent in pairing step 2. Answer 200 with the challenge.",
+      "mode": "encrypted",
+      "headers": {
+        "webhook-id": "msg__hFFe-pZO7O44jomhn7Y4Q",
+        "webhook-timestamp": "1796932800",
+        "webhook-signature": "v1,iU3HaJWrSTdtmEVBQUtIVj1Ccvyaxy8sXOisNUE3Vp0="
+      },
+      "body": "{\"v\":1,\"alg\":\"A256GCM\",\"nonce\":\"TY12Ab9drJNXkbj8\",\"ct\":\"/MttGVESz1vcoQGgLHvQ9DKkQgs+K7VF3GWbnDkvOfHHBXi6jmbcdsUi59J5pIKOTNPFMtVRb+DY1+hNzLY5t9i+mcLLAXhMoV4G1Rbll0CaVTgqanwZACLf3h3D7i7FbHE4bqdmDfLe9zeQ6PIpO5t22eeEaUD6RtlvGrYpgYJbOV/Dh+8QL3DO7WHUfFIBskwHq6+bBhnsb20hIyc+40kUaxut7sj/Gdpm6DaDnecfZbprDy0hTx3ohVfimQxLIDTF0huaiN4c5Xk=\"}",
+      "plaintext": "{\"schema\":1,\"sentAt\":\"2026-12-10T20:00:00.000Z\",\"device\":\"d_IXu7j1r9DwxJNQ9qxj9geA\",\"tz\":\"Europe/London\",\"kind\":\"ping\",\"samples\":[],\"deleted\":[],\"challenge\":\"chal_GsJLghFt3QL3M1aQ03cdnw\"}",
+      "nonce": "TY12Ab9drJNXkbj8",
+      "expect": {
+        "accept": true,
+        "status": 200,
+        "response": {
+          "challenge": "chal_GsJLghFt3QL3M1aQ03cdnw"
+        },
+        "upsert": [],
+        "delete": []
+      }
+    },
+    {
+      "name": "several-signatures",
+      "description": "Three signatures: a wrong v1, an unknown v2, then the right v1. Any matching v1 is enough.",
+      "mode": "signed",
+      "headers": {
+        "webhook-id": "msg_jweVtjqJ2Wh5Oa_J2HvStA",
+        "webhook-timestamp": "1796932800",
+        "webhook-signature": "v1,YB/hg1j6uWP8QrGBGR8kotwvoCGBW2XWh805fgD5z0w= v2,m3y22JgJFYI/Wrd0u6z/pNiv/1OuTOc66+8AB/FKhVk= v1,TGnFNcLnAQcOFk1PVcG/YwGyNOHZelPYKickpfD06vA="
+      },
+      "body": "{\"schema\":1,\"sentAt\":\"2026-12-10T20:00:00.000Z\",\"device\":\"d_IXu7j1r9DwxJNQ9qxj9geA\",\"tz\":\"Europe/London\",\"kind\":\"samples\",\"samples\":[{\"id\":\"6F1C2A9E-3B4D-4E5F-8A9B-0C1D2E3F4A5B\",\"type\":\"bodyMass\",\"value\":66.7,\"unit\":\"kg\",\"start\":\"2026-12-10T07:12:44.000Z\",\"end\":\"2026-12-10T07:12:44.000Z\",\"source\":\"eufy Life\",\"sourceId\":\"com.eufylife.smarthome\",\"meta\":{}},{\"id\":\"0A7E4C21-9B3F-4D86-A1E5-7C2B8F4D6E90\",\"type\":\"steps\",\"value\":412,\"unit\":\"count\",\"start\":\"2026-12-10T08:00:00.000Z\",\"end\":\"2026-12-10T08:09:31.250Z\",\"source\":\"Alex’s iPhone\",\"sourceId\":\"com.apple.health.4C9F1A6B-2E8D-4B7A-8F3C-6D1E9A2B5C04\",\"meta\":{}},{\"id\":\"D2B6F8A3-1C4E-4A97-B5D0-3E8F2A6C9B14\",\"type\":\"sleep\",\"value\":1800,\"unit\":\"s\",\"start\":\"2026-12-10T02:10:00.000Z\",\"end\":\"2026-12-10T02:40:00.000Z\",\"source\":\"Alex’s Apple Watch\",\"sourceId\":\"com.apple.health.81B5E2C4-7D3A-4F1B-9C6E-2A8D5F0B3E71\",\"meta\":{\"stage\":\"asleepDeep\"}},{\"id\":\"9E3A5D7B-4F2C-4B18-8E6A-1D9C3B7F5A28\",\"type\":\"workout\",\"value\":1843,\"unit\":\"s\",\"start\":\"2026-12-10T17:30:05.000Z\",\"end\":\"2026-12-10T18:00:48.000Z\",\"source\":\"Alex’s Apple Watch\",\"sourceId\":\"com.apple.health.81B5E2C4-7D3A-4F1B-9C6E-2A8D5F0B3E71\",\"meta\":{\"activity\":\"running\",\"distanceM\":6012,\"energyKcal\":412,\"avgHeartRate\":151,\"maxHeartRate\":178,\"indoor\":false}}],\"deleted\":[\"3B0D7C1E-5F6A-4B8C-9D0E-1F2A3B4C5D6E\"]}",
+      "expect": {
+        "accept": true,
+        "upsert": [
+          "6F1C2A9E-3B4D-4E5F-8A9B-0C1D2E3F4A5B",
+          "0A7E4C21-9B3F-4D86-A1E5-7C2B8F4D6E90",
+          "D2B6F8A3-1C4E-4A97-B5D0-3E8F2A6C9B14",
+          "9E3A5D7B-4F2C-4B18-8E6A-1D9C3B7F5A28"
+        ],
+        "delete": [
+          "3B0D7C1E-5F6A-4B8C-9D0E-1F2A3B4C5D6E"
+        ]
+      }
+    },
+    {
+      "name": "timestamp-299s-old",
+      "description": "Timestamp 299 seconds before now: inside the 5-minute window.",
+      "mode": "signed",
+      "headers": {
+        "webhook-id": "msg_PYOzRb8_R_itTfiJFPKODw",
+        "webhook-timestamp": "1796932501",
+        "webhook-signature": "v1,umpGBvDOFJo+7TarUhP9aSosYnbhbhXrenw+41PR29I="
+      },
+      "body": "{\"schema\":1,\"sentAt\":\"2026-12-10T20:00:00.000Z\",\"device\":\"d_IXu7j1r9DwxJNQ9qxj9geA\",\"tz\":\"Europe/London\",\"kind\":\"samples\",\"samples\":[{\"id\":\"6F1C2A9E-3B4D-4E5F-8A9B-0C1D2E3F4A5B\",\"type\":\"bodyMass\",\"value\":66.7,\"unit\":\"kg\",\"start\":\"2026-12-10T07:12:44.000Z\",\"end\":\"2026-12-10T07:12:44.000Z\",\"source\":\"eufy Life\",\"sourceId\":\"com.eufylife.smarthome\",\"meta\":{}},{\"id\":\"0A7E4C21-9B3F-4D86-A1E5-7C2B8F4D6E90\",\"type\":\"steps\",\"value\":412,\"unit\":\"count\",\"start\":\"2026-12-10T08:00:00.000Z\",\"end\":\"2026-12-10T08:09:31.250Z\",\"source\":\"Alex’s iPhone\",\"sourceId\":\"com.apple.health.4C9F1A6B-2E8D-4B7A-8F3C-6D1E9A2B5C04\",\"meta\":{}},{\"id\":\"D2B6F8A3-1C4E-4A97-B5D0-3E8F2A6C9B14\",\"type\":\"sleep\",\"value\":1800,\"unit\":\"s\",\"start\":\"2026-12-10T02:10:00.000Z\",\"end\":\"2026-12-10T02:40:00.000Z\",\"source\":\"Alex’s Apple Watch\",\"sourceId\":\"com.apple.health.81B5E2C4-7D3A-4F1B-9C6E-2A8D5F0B3E71\",\"meta\":{\"stage\":\"asleepDeep\"}},{\"id\":\"9E3A5D7B-4F2C-4B18-8E6A-1D9C3B7F5A28\",\"type\":\"workout\",\"value\":1843,\"unit\":\"s\",\"start\":\"2026-12-10T17:30:05.000Z\",\"end\":\"2026-12-10T18:00:48.000Z\",\"source\":\"Alex’s Apple Watch\",\"sourceId\":\"com.apple.health.81B5E2C4-7D3A-4F1B-9C6E-2A8D5F0B3E71\",\"meta\":{\"activity\":\"running\",\"distanceM\":6012,\"energyKcal\":412,\"avgHeartRate\":151,\"maxHeartRate\":178,\"indoor\":false}}],\"deleted\":[\"3B0D7C1E-5F6A-4B8C-9D0E-1F2A3B4C5D6E\"]}",
+      "expect": {
+        "accept": true,
+        "upsert": [
+          "6F1C2A9E-3B4D-4E5F-8A9B-0C1D2E3F4A5B",
+          "0A7E4C21-9B3F-4D86-A1E5-7C2B8F4D6E90",
+          "D2B6F8A3-1C4E-4A97-B5D0-3E8F2A6C9B14",
+          "9E3A5D7B-4F2C-4B18-8E6A-1D9C3B7F5A28"
+        ],
+        "delete": [
+          "3B0D7C1E-5F6A-4B8C-9D0E-1F2A3B4C5D6E"
+        ]
+      }
+    },
+    {
+      "name": "unknown-kind",
+      "description": "A kind this version doesn't define, with no arrays. Answer 2xx and store nothing.",
+      "mode": "signed",
+      "headers": {
+        "webhook-id": "msg_1Eul0lApWuMUUtMvjVup_w",
+        "webhook-timestamp": "1796932800",
+        "webhook-signature": "v1,sJX557PhoSvAibyLD1zKZZ+7nrDABLsCIVbVrHU91cs="
+      },
+      "body": "{\"schema\":1,\"sentAt\":\"2026-12-10T20:00:00.000Z\",\"device\":\"d_IXu7j1r9DwxJNQ9qxj9geA\",\"tz\":\"Europe/London\",\"kind\":\"futureKind\"}",
+      "expect": {
+        "accept": true,
+        "upsert": [],
+        "delete": []
+      }
+    },
+    {
+      "name": "unknown-fields-and-type",
+      "description": "Unknown top-level field, unknown sample field, unknown meta key and an unknown type. Answer 2xx; store the known sample; storing or skipping the unknown type are both fine.",
+      "mode": "encrypted",
+      "headers": {
+        "webhook-id": "msg_1bGCLACFedIlEh4tELAcNA",
+        "webhook-timestamp": "1796932800",
+        "webhook-signature": "v1,uiFHdPdGdXG+PdQvk1v4LrTJQpOSRQWuyvndd9yHlZI="
+      },
+      "body": "{\"v\":1,\"alg\":\"A256GCM\",\"nonce\":\"iOLQ8Lqw5etUFFvX\",\"ct\":\"6P0MGshQU2IracMLFwrDpvKXytuXRlBk7YmjgkArzt4YugXNASAzKpPWweVt4OxidDPPcvCDLNFIYMwv+dqv81ChNgzguONrKW+Ne6hBPFmjgBMBfzGIgPqMX9PKiOhRIqX0B6myp0fbBjL5Le8XksMYT4gYOPI2VY6ew9mV0gHz9e2vFLKWK5jWjwePW5mDONJfI+SOMEfugLli/n5S0XKWPZXdf2a5H8idLg1AdZX2OjSQq0q3wIvgrmpvVUSBLDNrSx7onQukmKGUMnegPuC70NQCjFkO6ZLxrfhaQuPQUI5s03tJaetYTpFzif1OTBZOogZPKGupeTJcWNgXFHqVLIq1XmVjdmlVj8+l8NOzyr5psql0gxdusMmRxU62BWA2h1jMlmWeWx5h5Zh5wDPx3vc0N6bTiEBul0VODQWs6O3XAt3CHuvIQdCYxSlrHanctHLdYbAzPiQIhc0bFM/NXn4UZNN3Km0gudpGDb03GqcMAPALm/Pk7YsYp4ksWBiuifY3xjpjXzhuQD640lEtIwSz/wntFJZcVVG5llQT4fwSpkdqFd73sUhJqNm1YlmzXcc5YAMs8cvYSM5ZZApR3WI50M28hHTW6i/VRTMt/6MjQufEmbTxia2A2ObaSeRBMXyTJIupcSjBIQy9pXNrM4OKevDTJDjr2qTj5FoE0xz6AAQ5/aGmPKqy6uj6E99yrkTSHOdC1+tVodobUyNAhT1esDPq7IA75gjBBsI/kY7J213qcu2ZTC4K+1Osh12qYmmiix2F+JOtieX00t2BhTzNKneP71WtfOlgfq3dtg6A0D1Mrspvpps+6tB0po2YdfxnQLZ5MXntR3T14W76mgbVLMWtCx8glJ1ZfyUHfiSF32r5Rykmsut36rkpH1L4UUjMH2TpU9xVSv5Lv0Ww76P8KgdZLkiR5+mcW1NUo8MqErZYmoe1mgaxalvAUD+taOo=\"}",
+      "plaintext": "{\"schema\":1,\"sentAt\":\"2026-12-10T20:00:00.000Z\",\"device\":\"d_IXu7j1r9DwxJNQ9qxj9geA\",\"tz\":\"Europe/London\",\"kind\":\"samples\",\"futureField\":{\"anything\":true},\"samples\":[{\"id\":\"6F1C2A9E-3B4D-4E5F-8A9B-0C1D2E3F4A5B\",\"type\":\"bodyMass\",\"value\":66.7,\"unit\":\"kg\",\"start\":\"2026-12-10T07:12:44.000Z\",\"end\":\"2026-12-10T07:12:44.000Z\",\"source\":\"eufy Life\",\"sourceId\":\"com.eufylife.smarthome\",\"meta\":{\"futureMetaKey\":\"x\"},\"futureField\":1},{\"id\":\"5C8E2F1A-6B4D-4E9C-A7F3-0B2D8E6A4C19\",\"type\":\"vo2Max\",\"value\":48.2,\"unit\":\"ml/kg/min\",\"start\":\"2026-12-10T18:00:48.000Z\",\"end\":\"2026-12-10T18:00:48.000Z\",\"source\":\"Alex’s Apple Watch\",\"sourceId\":\"com.apple.health.81B5E2C4-7D3A-4F1B-9C6E-2A8D5F0B3E71\",\"meta\":{}}],\"deleted\":[]}",
+      "nonce": "iOLQ8Lqw5etUFFvX",
+      "expect": {
+        "accept": true,
+        "upsert": [
+          "6F1C2A9E-3B4D-4E5F-8A9B-0C1D2E3F4A5B"
+        ],
+        "mayUpsert": [
+          "5C8E2F1A-6B4D-4E9C-A7F3-0B2D8E6A4C19"
+        ],
+        "delete": []
+      }
+    },
+    {
+      "name": "upsert-then-delete",
+      "description": "The same id in samples and deleted. Upserts run first, so the sample ends up deleted.",
+      "mode": "signed",
+      "headers": {
+        "webhook-id": "msg_fAmKLfO6GlbgUIcQz7eLqA",
+        "webhook-timestamp": "1796932800",
+        "webhook-signature": "v1,eu0K9T2CfOPAcqMWJ0j21tOZglRdANp1UjgE9Lxn7Zc="
+      },
+      "body": "{\"schema\":1,\"sentAt\":\"2026-12-10T20:00:00.000Z\",\"device\":\"d_IXu7j1r9DwxJNQ9qxj9geA\",\"tz\":\"Europe/London\",\"kind\":\"samples\",\"samples\":[{\"id\":\"7B1D9F3E-2A6C-4E85-B0D4-8C3F1A5E7D62\",\"type\":\"bodyMass\",\"value\":66.7,\"unit\":\"kg\",\"start\":\"2026-12-10T07:12:44.000Z\",\"end\":\"2026-12-10T07:12:44.000Z\",\"source\":\"eufy Life\",\"sourceId\":\"com.eufylife.smarthome\",\"meta\":{}}],\"deleted\":[\"7B1D9F3E-2A6C-4E85-B0D4-8C3F1A5E7D62\"]}",
+      "expect": {
+        "accept": true,
+        "upsert": [
+          "7B1D9F3E-2A6C-4E85-B0D4-8C3F1A5E7D62"
+        ],
+        "delete": [
+          "7B1D9F3E-2A6C-4E85-B0D4-8C3F1A5E7D62"
+        ]
+      }
+    },
+    {
+      "name": "ping-wrong-signature",
+      "description": "Pairing step 1: a ping signed with the wrong key. Must not get 2xx.",
+      "mode": "signed",
+      "headers": {
+        "webhook-id": "msg_QldTRiMswGvLHfMxPRQ3rA",
+        "webhook-timestamp": "1796932800",
+        "webhook-signature": "v1,uRHYmOaHny4mGnJAbnWT/sox8fWf3m/RLwEfUjqAdlM="
+      },
+      "body": "{\"schema\":1,\"sentAt\":\"2026-12-10T20:00:00.000Z\",\"device\":\"d_IXu7j1r9DwxJNQ9qxj9geA\",\"tz\":\"Europe/London\",\"kind\":\"ping\",\"samples\":[],\"deleted\":[],\"challenge\":\"chal_GsJLghFt3QL3M1aQ03cdnw\"}",
+      "expect": {
+        "accept": false,
+        "status": 401
+      }
+    },
+    {
+      "name": "missing-signature",
+      "description": "No webhook-signature header.",
+      "mode": "signed",
+      "headers": {
+        "webhook-id": "msg_0Okr3GKQ32gTfgtjFZHA-g",
+        "webhook-timestamp": "1796932800"
+      },
+      "body": "{\"schema\":1,\"sentAt\":\"2026-12-10T20:00:00.000Z\",\"device\":\"d_IXu7j1r9DwxJNQ9qxj9geA\",\"tz\":\"Europe/London\",\"kind\":\"samples\",\"samples\":[{\"id\":\"6F1C2A9E-3B4D-4E5F-8A9B-0C1D2E3F4A5B\",\"type\":\"bodyMass\",\"value\":66.7,\"unit\":\"kg\",\"start\":\"2026-12-10T07:12:44.000Z\",\"end\":\"2026-12-10T07:12:44.000Z\",\"source\":\"eufy Life\",\"sourceId\":\"com.eufylife.smarthome\",\"meta\":{}},{\"id\":\"0A7E4C21-9B3F-4D86-A1E5-7C2B8F4D6E90\",\"type\":\"steps\",\"value\":412,\"unit\":\"count\",\"start\":\"2026-12-10T08:00:00.000Z\",\"end\":\"2026-12-10T08:09:31.250Z\",\"source\":\"Alex’s iPhone\",\"sourceId\":\"com.apple.health.4C9F1A6B-2E8D-4B7A-8F3C-6D1E9A2B5C04\",\"meta\":{}},{\"id\":\"D2B6F8A3-1C4E-4A97-B5D0-3E8F2A6C9B14\",\"type\":\"sleep\",\"value\":1800,\"unit\":\"s\",\"start\":\"2026-12-10T02:10:00.000Z\",\"end\":\"2026-12-10T02:40:00.000Z\",\"source\":\"Alex’s Apple Watch\",\"sourceId\":\"com.apple.health.81B5E2C4-7D3A-4F1B-9C6E-2A8D5F0B3E71\",\"meta\":{\"stage\":\"asleepDeep\"}},{\"id\":\"9E3A5D7B-4F2C-4B18-8E6A-1D9C3B7F5A28\",\"type\":\"workout\",\"value\":1843,\"unit\":\"s\",\"start\":\"2026-12-10T17:30:05.000Z\",\"end\":\"2026-12-10T18:00:48.000Z\",\"source\":\"Alex’s Apple Watch\",\"sourceId\":\"com.apple.health.81B5E2C4-7D3A-4F1B-9C6E-2A8D5F0B3E71\",\"meta\":{\"activity\":\"running\",\"distanceM\":6012,\"energyKcal\":412,\"avgHeartRate\":151,\"maxHeartRate\":178,\"indoor\":false}}],\"deleted\":[\"3B0D7C1E-5F6A-4B8C-9D0E-1F2A3B4C5D6E\"]}",
+      "expect": {
+        "accept": false,
+        "status": 401
+      }
+    },
+    {
+      "name": "only-v2-signature",
+      "description": "The right signature value, but labelled v2. Only v1 counts.",
+      "mode": "signed",
+      "headers": {
+        "webhook-id": "msg_wIuCH8DO5Bci8fWMpUr9ZA",
+        "webhook-timestamp": "1796932800",
+        "webhook-signature": "v2,w5npfU/DjcEWaAYyLjIEhZWRCgpVwzYdK4CGXX6nj/M="
+      },
+      "body": "{\"schema\":1,\"sentAt\":\"2026-12-10T20:00:00.000Z\",\"device\":\"d_IXu7j1r9DwxJNQ9qxj9geA\",\"tz\":\"Europe/London\",\"kind\":\"samples\",\"samples\":[{\"id\":\"6F1C2A9E-3B4D-4E5F-8A9B-0C1D2E3F4A5B\",\"type\":\"bodyMass\",\"value\":66.7,\"unit\":\"kg\",\"start\":\"2026-12-10T07:12:44.000Z\",\"end\":\"2026-12-10T07:12:44.000Z\",\"source\":\"eufy Life\",\"sourceId\":\"com.eufylife.smarthome\",\"meta\":{}},{\"id\":\"0A7E4C21-9B3F-4D86-A1E5-7C2B8F4D6E90\",\"type\":\"steps\",\"value\":412,\"unit\":\"count\",\"start\":\"2026-12-10T08:00:00.000Z\",\"end\":\"2026-12-10T08:09:31.250Z\",\"source\":\"Alex’s iPhone\",\"sourceId\":\"com.apple.health.4C9F1A6B-2E8D-4B7A-8F3C-6D1E9A2B5C04\",\"meta\":{}},{\"id\":\"D2B6F8A3-1C4E-4A97-B5D0-3E8F2A6C9B14\",\"type\":\"sleep\",\"value\":1800,\"unit\":\"s\",\"start\":\"2026-12-10T02:10:00.000Z\",\"end\":\"2026-12-10T02:40:00.000Z\",\"source\":\"Alex’s Apple Watch\",\"sourceId\":\"com.apple.health.81B5E2C4-7D3A-4F1B-9C6E-2A8D5F0B3E71\",\"meta\":{\"stage\":\"asleepDeep\"}},{\"id\":\"9E3A5D7B-4F2C-4B18-8E6A-1D9C3B7F5A28\",\"type\":\"workout\",\"value\":1843,\"unit\":\"s\",\"start\":\"2026-12-10T17:30:05.000Z\",\"end\":\"2026-12-10T18:00:48.000Z\",\"source\":\"Alex’s Apple Watch\",\"sourceId\":\"com.apple.health.81B5E2C4-7D3A-4F1B-9C6E-2A8D5F0B3E71\",\"meta\":{\"activity\":\"running\",\"distanceM\":6012,\"energyKcal\":412,\"avgHeartRate\":151,\"maxHeartRate\":178,\"indoor\":false}}],\"deleted\":[\"3B0D7C1E-5F6A-4B8C-9D0E-1F2A3B4C5D6E\"]}",
+      "expect": {
+        "accept": false,
+        "status": 401
+      }
+    },
+    {
+      "name": "timestamp-301s-old",
+      "description": "Correctly signed, but 301 seconds old.",
+      "mode": "signed",
+      "headers": {
+        "webhook-id": "msg_zGYD1pSJ2YKkOOkcuzCx0w",
+        "webhook-timestamp": "1796932499",
+        "webhook-signature": "v1,Tm6SfugNBbi1qSiqfyQWTZiimB385izJrs2yRZkyB1A="
+      },
+      "body": "{\"schema\":1,\"sentAt\":\"2026-12-10T20:00:00.000Z\",\"device\":\"d_IXu7j1r9DwxJNQ9qxj9geA\",\"tz\":\"Europe/London\",\"kind\":\"samples\",\"samples\":[{\"id\":\"6F1C2A9E-3B4D-4E5F-8A9B-0C1D2E3F4A5B\",\"type\":\"bodyMass\",\"value\":66.7,\"unit\":\"kg\",\"start\":\"2026-12-10T07:12:44.000Z\",\"end\":\"2026-12-10T07:12:44.000Z\",\"source\":\"eufy Life\",\"sourceId\":\"com.eufylife.smarthome\",\"meta\":{}},{\"id\":\"0A7E4C21-9B3F-4D86-A1E5-7C2B8F4D6E90\",\"type\":\"steps\",\"value\":412,\"unit\":\"count\",\"start\":\"2026-12-10T08:00:00.000Z\",\"end\":\"2026-12-10T08:09:31.250Z\",\"source\":\"Alex’s iPhone\",\"sourceId\":\"com.apple.health.4C9F1A6B-2E8D-4B7A-8F3C-6D1E9A2B5C04\",\"meta\":{}},{\"id\":\"D2B6F8A3-1C4E-4A97-B5D0-3E8F2A6C9B14\",\"type\":\"sleep\",\"value\":1800,\"unit\":\"s\",\"start\":\"2026-12-10T02:10:00.000Z\",\"end\":\"2026-12-10T02:40:00.000Z\",\"source\":\"Alex’s Apple Watch\",\"sourceId\":\"com.apple.health.81B5E2C4-7D3A-4F1B-9C6E-2A8D5F0B3E71\",\"meta\":{\"stage\":\"asleepDeep\"}},{\"id\":\"9E3A5D7B-4F2C-4B18-8E6A-1D9C3B7F5A28\",\"type\":\"workout\",\"value\":1843,\"unit\":\"s\",\"start\":\"2026-12-10T17:30:05.000Z\",\"end\":\"2026-12-10T18:00:48.000Z\",\"source\":\"Alex’s Apple Watch\",\"sourceId\":\"com.apple.health.81B5E2C4-7D3A-4F1B-9C6E-2A8D5F0B3E71\",\"meta\":{\"activity\":\"running\",\"distanceM\":6012,\"energyKcal\":412,\"avgHeartRate\":151,\"maxHeartRate\":178,\"indoor\":false}}],\"deleted\":[\"3B0D7C1E-5F6A-4B8C-9D0E-1F2A3B4C5D6E\"]}",
+      "expect": {
+        "accept": false,
+        "status": 401
+      }
+    },
+    {
+      "name": "timestamp-301s-ahead",
+      "description": "Correctly signed, but 301 seconds in the future.",
+      "mode": "signed",
+      "headers": {
+        "webhook-id": "msg_zq9IF4q1XC8LdVWi7A_dNg",
+        "webhook-timestamp": "1796933101",
+        "webhook-signature": "v1,dSFaGNQm0s+288dj2ulc3u8DX3wBxyRg5t+ZLYz26AU="
+      },
+      "body": "{\"schema\":1,\"sentAt\":\"2026-12-10T20:00:00.000Z\",\"device\":\"d_IXu7j1r9DwxJNQ9qxj9geA\",\"tz\":\"Europe/London\",\"kind\":\"samples\",\"samples\":[{\"id\":\"6F1C2A9E-3B4D-4E5F-8A9B-0C1D2E3F4A5B\",\"type\":\"bodyMass\",\"value\":66.7,\"unit\":\"kg\",\"start\":\"2026-12-10T07:12:44.000Z\",\"end\":\"2026-12-10T07:12:44.000Z\",\"source\":\"eufy Life\",\"sourceId\":\"com.eufylife.smarthome\",\"meta\":{}},{\"id\":\"0A7E4C21-9B3F-4D86-A1E5-7C2B8F4D6E90\",\"type\":\"steps\",\"value\":412,\"unit\":\"count\",\"start\":\"2026-12-10T08:00:00.000Z\",\"end\":\"2026-12-10T08:09:31.250Z\",\"source\":\"Alex’s iPhone\",\"sourceId\":\"com.apple.health.4C9F1A6B-2E8D-4B7A-8F3C-6D1E9A2B5C04\",\"meta\":{}},{\"id\":\"D2B6F8A3-1C4E-4A97-B5D0-3E8F2A6C9B14\",\"type\":\"sleep\",\"value\":1800,\"unit\":\"s\",\"start\":\"2026-12-10T02:10:00.000Z\",\"end\":\"2026-12-10T02:40:00.000Z\",\"source\":\"Alex’s Apple Watch\",\"sourceId\":\"com.apple.health.81B5E2C4-7D3A-4F1B-9C6E-2A8D5F0B3E71\",\"meta\":{\"stage\":\"asleepDeep\"}},{\"id\":\"9E3A5D7B-4F2C-4B18-8E6A-1D9C3B7F5A28\",\"type\":\"workout\",\"value\":1843,\"unit\":\"s\",\"start\":\"2026-12-10T17:30:05.000Z\",\"end\":\"2026-12-10T18:00:48.000Z\",\"source\":\"Alex’s Apple Watch\",\"sourceId\":\"com.apple.health.81B5E2C4-7D3A-4F1B-9C6E-2A8D5F0B3E71\",\"meta\":{\"activity\":\"running\",\"distanceM\":6012,\"energyKcal\":412,\"avgHeartRate\":151,\"maxHeartRate\":178,\"indoor\":false}}],\"deleted\":[\"3B0D7C1E-5F6A-4B8C-9D0E-1F2A3B4C5D6E\"]}",
+      "expect": {
+        "accept": false,
+        "status": 401
+      }
+    },
+    {
+      "name": "body-changed-after-signing",
+      "description": "The body was changed after signing (66.7 became 67.7).",
+      "mode": "signed",
+      "headers": {
+        "webhook-id": "msg_BV-IcKdUQHgLOeR5fF6XIQ",
+        "webhook-timestamp": "1796932800",
+        "webhook-signature": "v1,BG84DHg9xVyxzm/k+q/zbH1VWl/G2IQVGrMGq2asCro="
+      },
+      "body": "{\"schema\":1,\"sentAt\":\"2026-12-10T20:00:00.000Z\",\"device\":\"d_IXu7j1r9DwxJNQ9qxj9geA\",\"tz\":\"Europe/London\",\"kind\":\"samples\",\"samples\":[{\"id\":\"6F1C2A9E-3B4D-4E5F-8A9B-0C1D2E3F4A5B\",\"type\":\"bodyMass\",\"value\":67.7,\"unit\":\"kg\",\"start\":\"2026-12-10T07:12:44.000Z\",\"end\":\"2026-12-10T07:12:44.000Z\",\"source\":\"eufy Life\",\"sourceId\":\"com.eufylife.smarthome\",\"meta\":{}},{\"id\":\"0A7E4C21-9B3F-4D86-A1E5-7C2B8F4D6E90\",\"type\":\"steps\",\"value\":412,\"unit\":\"count\",\"start\":\"2026-12-10T08:00:00.000Z\",\"end\":\"2026-12-10T08:09:31.250Z\",\"source\":\"Alex’s iPhone\",\"sourceId\":\"com.apple.health.4C9F1A6B-2E8D-4B7A-8F3C-6D1E9A2B5C04\",\"meta\":{}},{\"id\":\"D2B6F8A3-1C4E-4A97-B5D0-3E8F2A6C9B14\",\"type\":\"sleep\",\"value\":1800,\"unit\":\"s\",\"start\":\"2026-12-10T02:10:00.000Z\",\"end\":\"2026-12-10T02:40:00.000Z\",\"source\":\"Alex’s Apple Watch\",\"sourceId\":\"com.apple.health.81B5E2C4-7D3A-4F1B-9C6E-2A8D5F0B3E71\",\"meta\":{\"stage\":\"asleepDeep\"}},{\"id\":\"9E3A5D7B-4F2C-4B18-8E6A-1D9C3B7F5A28\",\"type\":\"workout\",\"value\":1843,\"unit\":\"s\",\"start\":\"2026-12-10T17:30:05.000Z\",\"end\":\"2026-12-10T18:00:48.000Z\",\"source\":\"Alex’s Apple Watch\",\"sourceId\":\"com.apple.health.81B5E2C4-7D3A-4F1B-9C6E-2A8D5F0B3E71\",\"meta\":{\"activity\":\"running\",\"distanceM\":6012,\"energyKcal\":412,\"avgHeartRate\":151,\"maxHeartRate\":178,\"indoor\":false}}],\"deleted\":[\"3B0D7C1E-5F6A-4B8C-9D0E-1F2A3B4C5D6E\"]}",
+      "expect": {
+        "accept": false,
+        "status": 401
+      }
+    },
+    {
+      "name": "id-changed-after-signing",
+      "description": "The webhook-id header was changed after signing.",
+      "mode": "signed",
+      "headers": {
+        "webhook-id": "msg_20nvAdA-W3T-218gkGTgFw",
+        "webhook-timestamp": "1796932800",
+        "webhook-signature": "v1,FJVfQAvSsEL+QT3KLN6qL06RCbY+PyXDpBKmWirP7Ww="
+      },
+      "body": "{\"schema\":1,\"sentAt\":\"2026-12-10T20:00:00.000Z\",\"device\":\"d_IXu7j1r9DwxJNQ9qxj9geA\",\"tz\":\"Europe/London\",\"kind\":\"samples\",\"samples\":[{\"id\":\"6F1C2A9E-3B4D-4E5F-8A9B-0C1D2E3F4A5B\",\"type\":\"bodyMass\",\"value\":66.7,\"unit\":\"kg\",\"start\":\"2026-12-10T07:12:44.000Z\",\"end\":\"2026-12-10T07:12:44.000Z\",\"source\":\"eufy Life\",\"sourceId\":\"com.eufylife.smarthome\",\"meta\":{}},{\"id\":\"0A7E4C21-9B3F-4D86-A1E5-7C2B8F4D6E90\",\"type\":\"steps\",\"value\":412,\"unit\":\"count\",\"start\":\"2026-12-10T08:00:00.000Z\",\"end\":\"2026-12-10T08:09:31.250Z\",\"source\":\"Alex’s iPhone\",\"sourceId\":\"com.apple.health.4C9F1A6B-2E8D-4B7A-8F3C-6D1E9A2B5C04\",\"meta\":{}},{\"id\":\"D2B6F8A3-1C4E-4A97-B5D0-3E8F2A6C9B14\",\"type\":\"sleep\",\"value\":1800,\"unit\":\"s\",\"start\":\"2026-12-10T02:10:00.000Z\",\"end\":\"2026-12-10T02:40:00.000Z\",\"source\":\"Alex’s Apple Watch\",\"sourceId\":\"com.apple.health.81B5E2C4-7D3A-4F1B-9C6E-2A8D5F0B3E71\",\"meta\":{\"stage\":\"asleepDeep\"}},{\"id\":\"9E3A5D7B-4F2C-4B18-8E6A-1D9C3B7F5A28\",\"type\":\"workout\",\"value\":1843,\"unit\":\"s\",\"start\":\"2026-12-10T17:30:05.000Z\",\"end\":\"2026-12-10T18:00:48.000Z\",\"source\":\"Alex’s Apple Watch\",\"sourceId\":\"com.apple.health.81B5E2C4-7D3A-4F1B-9C6E-2A8D5F0B3E71\",\"meta\":{\"activity\":\"running\",\"distanceM\":6012,\"energyKcal\":412,\"avgHeartRate\":151,\"maxHeartRate\":178,\"indoor\":false}}],\"deleted\":[\"3B0D7C1E-5F6A-4B8C-9D0E-1F2A3B4C5D6E\"]}",
+      "expect": {
+        "accept": false,
+        "status": 401
+      }
+    },
+    {
+      "name": "timestamp-changed-after-signing",
+      "description": "The webhook-timestamp header was changed by one second after signing.",
+      "mode": "signed",
+      "headers": {
+        "webhook-id": "msg_Q1f6CTY467Eo62DWh0ZI7Q",
+        "webhook-timestamp": "1796932799",
+        "webhook-signature": "v1,a0RNvig2d7BMoHJwCEJCKcO36Ws7aVXHdGPBM0Xcg1Y="
+      },
+      "body": "{\"schema\":1,\"sentAt\":\"2026-12-10T20:00:00.000Z\",\"device\":\"d_IXu7j1r9DwxJNQ9qxj9geA\",\"tz\":\"Europe/London\",\"kind\":\"samples\",\"samples\":[{\"id\":\"6F1C2A9E-3B4D-4E5F-8A9B-0C1D2E3F4A5B\",\"type\":\"bodyMass\",\"value\":66.7,\"unit\":\"kg\",\"start\":\"2026-12-10T07:12:44.000Z\",\"end\":\"2026-12-10T07:12:44.000Z\",\"source\":\"eufy Life\",\"sourceId\":\"com.eufylife.smarthome\",\"meta\":{}},{\"id\":\"0A7E4C21-9B3F-4D86-A1E5-7C2B8F4D6E90\",\"type\":\"steps\",\"value\":412,\"unit\":\"count\",\"start\":\"2026-12-10T08:00:00.000Z\",\"end\":\"2026-12-10T08:09:31.250Z\",\"source\":\"Alex’s iPhone\",\"sourceId\":\"com.apple.health.4C9F1A6B-2E8D-4B7A-8F3C-6D1E9A2B5C04\",\"meta\":{}},{\"id\":\"D2B6F8A3-1C4E-4A97-B5D0-3E8F2A6C9B14\",\"type\":\"sleep\",\"value\":1800,\"unit\":\"s\",\"start\":\"2026-12-10T02:10:00.000Z\",\"end\":\"2026-12-10T02:40:00.000Z\",\"source\":\"Alex’s Apple Watch\",\"sourceId\":\"com.apple.health.81B5E2C4-7D3A-4F1B-9C6E-2A8D5F0B3E71\",\"meta\":{\"stage\":\"asleepDeep\"}},{\"id\":\"9E3A5D7B-4F2C-4B18-8E6A-1D9C3B7F5A28\",\"type\":\"workout\",\"value\":1843,\"unit\":\"s\",\"start\":\"2026-12-10T17:30:05.000Z\",\"end\":\"2026-12-10T18:00:48.000Z\",\"source\":\"Alex’s Apple Watch\",\"sourceId\":\"com.apple.health.81B5E2C4-7D3A-4F1B-9C6E-2A8D5F0B3E71\",\"meta\":{\"activity\":\"running\",\"distanceM\":6012,\"energyKcal\":412,\"avgHeartRate\":151,\"maxHeartRate\":178,\"indoor\":false}}],\"deleted\":[\"3B0D7C1E-5F6A-4B8C-9D0E-1F2A3B4C5D6E\"]}",
+      "expect": {
+        "accept": false,
+        "status": 401
+      }
+    },
+    {
+      "name": "ciphertext-tampered",
+      "description": "Correctly signed, but the first ciphertext byte was flipped before signing. Decryption fails.",
+      "mode": "encrypted",
+      "headers": {
+        "webhook-id": "msg_n8HCle0rVPqaw39EHo3zsA",
+        "webhook-timestamp": "1796932800",
+        "webhook-signature": "v1,DbxtTY/7lrLx9nx39og8AwjMMs31n8v3vqjiyNpiF3I="
+      },
+      "body": "{\"v\":1,\"alg\":\"A256GCM\",\"nonce\":\"y4Z+B6Ea123ID4gs\",\"ct\":\"4Avn/IpEBU/jU0v2EkEKYoWXPZT8V3PLv+tHtEQNqKhkmFqm/0oddBZ4+FbD2BOsNPQDBTrhLu1b2zM0wL/5VZ8uG0rrkXwPCmL58kJkXXa9+7GKuCGQiDJOdugsx1GGVkKG2lrQ6RDMcx8VPKMpnUpX2uYoC9xIamabtSU+PFRrti9zNDOZYhQbzyGTWES+8lQiXa7KBbaGAwNVYnZHR5waDGKwk6+VLzZZAme79SXw7sOqSKQdWHTcRA0fgwi9eC9ztl+wzh/1JobCeN4HAq7gvoYqcJJf1kes/oilAVDGbaNsCuoVYJKQ3r94q6QNV4elqS3d+MGTkYxQyun8tVj2IOFkJFKqG3E0rFN4pfJMCFSo2m+gcLfJRz4xfubO/oEKJV1kP/aIWxfYD1NJVTq+tNGTYOUDC107sGB2eD7zKXj3eDB2DCYX8Vy71eFb9Ww60wtA7fp2uAco+80eKbGtmqNFyg0KLbd4u4OqqRXQpZnUXKxtpi7xIBVMni5mCeMXyhY49gTXu/euWiULitzc/n1qpmxLJChRnRvkZiX1jcSR1+PSn47VXYlcFu1FbEEJtqkIl8K02WBnxNCbAKWGg1MjkRv3dV0yQlfMtkUifEeyjpPz4Sosc59gMKSasOFJ9Z1w9oBMylE6gumeWyrIMV9uQvaFO3GMPXzalwc+7f10T+hSgCSjCUNvDrrbIkBSmwaEAwJhHakLNcA9AVzG9TpwMFqVezk686E22fE4I83p+itURn6RPdR+okEQCuXGHYg/I45lnYX1BgYbLSjtmcR1pRihxSRlTQb4rUkULOYEDw1MvALVnbLMh6egXfivDtW9oslMBB6nsHuWTj6pB+aUB0llgNWljuQzxMz2vB4iyKqcFu1tNdTvNHk/N4qT1IXL2I7TXDKavxpdmedvcEra56y+XF3nyfY/KfWbpgo081iyaMSLrKITCD/O5oKTUfbU6Y9uXu1UqB14IKaXHN0XBs/Gzo8Tr3EmWTFvA5KClI44rE4l8A72GWUIxyLuSYVl833yi5AT1a264o/jVO3Hzc7E2JPjErsFR+10NPVt5S9M39oJs41aOVtWEBoNqltSespgwPDDm8VT7cZxbhdGQuAEM1pok2RcWSapFl9JcYqfyqJLVGyZOf/hMB66t2s9hN/5U2c7HpJ615ewsASSMe2ZXmqE65kvqsxCdskhuixGkAtVqdXYoEwjXx/AGUbzznPs/UUNXxiv/MNSums6r6bgfsvO+R/jPImgUxWWqevux0TjRpOB3NbSJuQyPCn4K97pw7YbmHXzUlw854RKX8z2crlkhg+QZaMs2SgG8OenGNOUPY9Uzn4g9acOCa7xAmOJFr0N2fkGGisqkZ6aRiu4VHtKJkJQ1QABXM2J5sJuI8ueN37/WBtac2vOdu1bFuzIiSQhY2dxWGwbjQSyed4eus2KSRH0axO7GbqYrIukmKPq7PgQXpNf/BLlhOCglRQE+YmI8t0CdL++KTJB8etl+FhKgxeoPuTshp0spOxj4acetrmtrYZY8q3TAIRTzcP9h7smGnPkpOWuNk3YQVsSqk7FO30y6sn7rIA+gePq8PgzjaCFsGTY6rGrbrxPSPDMKIZWtyf9TEccsC303ukY1dAwrZuU+MxF57eHOh1a/42ABiqvBPJywP/jwCf5DdlzIiVMb8Bs5BlR/Nt+V+NN3MY+TcsoaI7t2otLpWhw8nQKcgVq0kKqPA2KcLzRX8EDEOUNitFAAAQM0wA1QUNdOGn0SY83t1kep4NE/2eMv8Sb\"}",
+      "plaintext": "{\"schema\":1,\"sentAt\":\"2026-12-10T20:00:00.000Z\",\"device\":\"d_IXu7j1r9DwxJNQ9qxj9geA\",\"tz\":\"Europe/London\",\"kind\":\"samples\",\"samples\":[{\"id\":\"6F1C2A9E-3B4D-4E5F-8A9B-0C1D2E3F4A5B\",\"type\":\"bodyMass\",\"value\":66.7,\"unit\":\"kg\",\"start\":\"2026-12-10T07:12:44.000Z\",\"end\":\"2026-12-10T07:12:44.000Z\",\"source\":\"eufy Life\",\"sourceId\":\"com.eufylife.smarthome\",\"meta\":{}},{\"id\":\"0A7E4C21-9B3F-4D86-A1E5-7C2B8F4D6E90\",\"type\":\"steps\",\"value\":412,\"unit\":\"count\",\"start\":\"2026-12-10T08:00:00.000Z\",\"end\":\"2026-12-10T08:09:31.250Z\",\"source\":\"Alex’s iPhone\",\"sourceId\":\"com.apple.health.4C9F1A6B-2E8D-4B7A-8F3C-6D1E9A2B5C04\",\"meta\":{}},{\"id\":\"D2B6F8A3-1C4E-4A97-B5D0-3E8F2A6C9B14\",\"type\":\"sleep\",\"value\":1800,\"unit\":\"s\",\"start\":\"2026-12-10T02:10:00.000Z\",\"end\":\"2026-12-10T02:40:00.000Z\",\"source\":\"Alex’s Apple Watch\",\"sourceId\":\"com.apple.health.81B5E2C4-7D3A-4F1B-9C6E-2A8D5F0B3E71\",\"meta\":{\"stage\":\"asleepDeep\"}},{\"id\":\"9E3A5D7B-4F2C-4B18-8E6A-1D9C3B7F5A28\",\"type\":\"workout\",\"value\":1843,\"unit\":\"s\",\"start\":\"2026-12-10T17:30:05.000Z\",\"end\":\"2026-12-10T18:00:48.000Z\",\"source\":\"Alex’s Apple Watch\",\"sourceId\":\"com.apple.health.81B5E2C4-7D3A-4F1B-9C6E-2A8D5F0B3E71\",\"meta\":{\"activity\":\"running\",\"distanceM\":6012,\"energyKcal\":412,\"avgHeartRate\":151,\"maxHeartRate\":178,\"indoor\":false}}],\"deleted\":[\"3B0D7C1E-5F6A-4B8C-9D0E-1F2A3B4C5D6E\"]}",
+      "nonce": "y4Z+B6Ea123ID4gs",
+      "expect": {
+        "accept": false,
+        "status": 400
+      }
+    },
+    {
+      "name": "wrong-aad",
+      "description": "Encrypted with a different webhook-id as AAD. Decryption fails.",
+      "mode": "encrypted",
+      "headers": {
+        "webhook-id": "msg_L80dUtBLOl2BLgjzoWVcaw",
+        "webhook-timestamp": "1796932800",
+        "webhook-signature": "v1,fxaf/FsoujNGjj7p1x0P6p4iBbFHJSqKo9gTDzktZnI="
+      },
+      "body": "{\"v\":1,\"alg\":\"A256GCM\",\"nonce\":\"8oSyeF1JWEizRqEL\",\"ct\":\"Aj02Vnnn2LKBzQlqsjVJ13h7uDMwyPmUZJBCs55QhTEOLr4GmLPZLRs2ybp86A7ZWdiTAXjnlOudDAYQNhaPDQx/KpcJ0KgWRm2KHKBb/RtHrE8OmNYqdmGVfYmsH4CURyqTAfsZR3+ZPevSfNiCP717plI2unczEKOE2wVJW04r4jhCeAM//rnfX+WVc/wWEF5LcUgI6TkbVqdwsDQyhJ7p3yBcKgINVReVzf8elLO2ZMrCUr0+czkxUl5/rC/Dw0SuQsm7EjFyLcpt5tci/GiS87QebBWaPwBAJHUlNcoZQWRZ7grFXiDlLb3Xiwi3JjURhsZNMqDPoSbW/5q2ArYztiZuMA7ESGvXRfbL+hZybvZaVWFoPw4PUO5/0V9NHAbCUK2qNlMU13859a+IPJEhbT8JBEpgg7tPSLzjzzbMDgdg7kDnJdJWkgGXE7ky2GWBi7VjOGAgAu4vb/dRPjfBWNnTsnSgguv9UADF/7iXZL/FkVVS0ehGtA9G/rDydfO8NTzyE3zq2YrIRcR/7GRTqDTNMZStzMAih/rLQQhnydrKvH8ljYhdLSCB2uztM6d0ABIGXDatO2rwGZmSs9rF+VGHlJ81LszIqrDKoo4Y6E9/4sarCURJHp2NYCG935nhYYUWRDalw77TKhmixmAhAl3x3Bl9Pb5K1qreDtf6IhVqK5uqNPfeuk7Mc0IzWotU8/0iDSRSuRvBnNXBnc/77YaP5qWrzQjPniZNw3IsEUP1Slrn7fpAHvSqCInHj61RfionuF0gOnAq2gvX0Yz/nG8wYGjA8Kjh1jaJVYdbv/mX3Aa2P1upGwoeO6mreL11D/hJ2Y0+GNw6Tmnfo8eNLkkUNONpRjftjETxRTA/rZ3L2FFdxj2yln9PTgvCWu5l5LmlUq3BbXu+RRce6EBucgSQiJO4OF8Flu4tHweUfnaB2Q4clt4RJ6hzdEROOUZp/WFW4pKj0pEHc+jA1RBxuTB4SjZN8m8uhN18rx11vWSZKVBRL+WlHfH/MOAqxUaj8nfa6s7HAbk95fZU+CyL/rHrHJxQPRAcQdL8HDEXwl84g8DXeyGKBh+cRL4vv6mZoxaUZ1FYlUl7ED1sWI2CEZS1I5yE1ds6F/KTa1mQ97Ol0xUCdmA94xKOQMvBGXz6APkV/kvn1aAo0bcAY8VYxjlu4I7sxLyr5nrN2O3pf4Jl0Un9uVa+/yGT1IibMCrXcNacVVYvLOlDy6uC7Pg4V1za1Eg8aRhI+M3bHVfqDumLppep/r36L8hjmXzCWZLmqVtv2yDDyFWMNfN4fJrASbGlg5Dld29r5KXqeL9mX+XS1BkmAjOgx792a2YK8mcfzqxBxf94VEkrqmKhnV87FbK2rFO9TudEt3PxfcZ1KTjkJWTJ4ycrN5TDOK9dh8S+1wINqF11Vpspks0RWRWzrlmx/EbvkET020HgHEIrldnbXVYqCozQTt4J+gSGmzb89rm6UwwV5D0YGy8X6khvQk41ohQBDcVsh2m8Wtxp22IfwloWYGF3KquuO5T/JC95MPmLBG1SoN5D0Xe3ivMhaTOyV3vOqyBFIWuo3zNRFWB34PWcj+aXYgnlfW0oiP7LgR4h/2yDDzH3Xt8hochd3c46F5in1cqO9HhwxD/6dFiatBrihS02EeIMlqoRz2uyL4ILmqdP5OD5LEuge+e2sfXsg4ucLrlmJpEJVepCcVMydbT+gg2e0dBeCpot7RROIkyPpctjbp8gx+wezrn6o3lR65kgL2JEMst7SZN0O2xW2tbgtrm6\"}",
+      "plaintext": "{\"schema\":1,\"sentAt\":\"2026-12-10T20:00:00.000Z\",\"device\":\"d_IXu7j1r9DwxJNQ9qxj9geA\",\"tz\":\"Europe/London\",\"kind\":\"samples\",\"samples\":[{\"id\":\"6F1C2A9E-3B4D-4E5F-8A9B-0C1D2E3F4A5B\",\"type\":\"bodyMass\",\"value\":66.7,\"unit\":\"kg\",\"start\":\"2026-12-10T07:12:44.000Z\",\"end\":\"2026-12-10T07:12:44.000Z\",\"source\":\"eufy Life\",\"sourceId\":\"com.eufylife.smarthome\",\"meta\":{}},{\"id\":\"0A7E4C21-9B3F-4D86-A1E5-7C2B8F4D6E90\",\"type\":\"steps\",\"value\":412,\"unit\":\"count\",\"start\":\"2026-12-10T08:00:00.000Z\",\"end\":\"2026-12-10T08:09:31.250Z\",\"source\":\"Alex’s iPhone\",\"sourceId\":\"com.apple.health.4C9F1A6B-2E8D-4B7A-8F3C-6D1E9A2B5C04\",\"meta\":{}},{\"id\":\"D2B6F8A3-1C4E-4A97-B5D0-3E8F2A6C9B14\",\"type\":\"sleep\",\"value\":1800,\"unit\":\"s\",\"start\":\"2026-12-10T02:10:00.000Z\",\"end\":\"2026-12-10T02:40:00.000Z\",\"source\":\"Alex’s Apple Watch\",\"sourceId\":\"com.apple.health.81B5E2C4-7D3A-4F1B-9C6E-2A8D5F0B3E71\",\"meta\":{\"stage\":\"asleepDeep\"}},{\"id\":\"9E3A5D7B-4F2C-4B18-8E6A-1D9C3B7F5A28\",\"type\":\"workout\",\"value\":1843,\"unit\":\"s\",\"start\":\"2026-12-10T17:30:05.000Z\",\"end\":\"2026-12-10T18:00:48.000Z\",\"source\":\"Alex’s Apple Watch\",\"sourceId\":\"com.apple.health.81B5E2C4-7D3A-4F1B-9C6E-2A8D5F0B3E71\",\"meta\":{\"activity\":\"running\",\"distanceM\":6012,\"energyKcal\":412,\"avgHeartRate\":151,\"maxHeartRate\":178,\"indoor\":false}}],\"deleted\":[\"3B0D7C1E-5F6A-4B8C-9D0E-1F2A3B4C5D6E\"]}",
+      "nonce": "8oSyeF1JWEizRqEL",
+      "expect": {
+        "accept": false,
+        "status": 400
+      }
+    },
+    {
+      "name": "encrypted-with-signing-key",
+      "description": "Encrypted with the signing key instead of the encryption key. Decryption fails.",
+      "mode": "encrypted",
+      "headers": {
+        "webhook-id": "msg_6VcoRVD9WMC5okWvmugTug",
+        "webhook-timestamp": "1796932800",
+        "webhook-signature": "v1,mP+vVGIEQ33hZAN+BxfHzvptEPeCGwONCO/VwupuDhg="
+      },
+      "body": "{\"v\":1,\"alg\":\"A256GCM\",\"nonce\":\"K3yAN9Ll0A1AGhJC\",\"ct\":\"O6o8Yc/XlbcCS+zhABaaCsvnpi2RzVDFttVpNcqZbN1XzRzHRpmXSkwwQug76Wz4LduvBgHD3qbJbzACN5UCjPcyIWJ/EET4jB70Qaotss1RsgA33439VzWt5WevKJLCU//L2o4yhyNgaXWcxNRVrXhMW1G0EwluSi+Tqr8ytRKcZEbSSu2g1XNWsfNFHgHCD4WZ/MCvOntIWhaPlW4nZzz/UaqeBr4ci3US2rzo/GjLczMQmDQ64u/LMSF15r4aPtz2+K6fHxWDTJFsxSOq8qRIMoL6RTu/YyK8ToIihxJpx0XTlHaeRm+GZAaXoixtEVIhddN+p8ySE5pJHUyoxH7+RvmcJCoVLZMem4FOlhal/89tRIMveSqkaVD/8qVTf15zDC/Jh9T42atQqjDAjo7XTRQYTfJYqAbeJYPmEB6+/1PfNDmFN54Af/Mi39Z1EIhR8EEwtpLn6uP+2jR5XEUjLzYLGeRbqjBPkpL55675slGkbmCadHPO1C5DrRY203odGohSr3iylBZIcVWx5pl1zY7qikqZzaN37D+NPoYbzio+ke2HPoUPRB2qZ1Qy9H2TiMLUFD/j5j5dgxFDnq6lbGfM32mgm4fLEAuLpazn+xIJSgBO074FJKElq3+l/YDVus/JqzcQj8BPLHDd1BQfp4rF8vnjO8mLjayqTLlQbN1/P/DmXEJHpC1KwAvXaL/7ikuoiWtZHol5L48wplqm3HoN8h0nq+yDbQdFto6OswuTK88xjNo/XpZuZotLu8ymMFuJWvIF2otoW18o6U4CAfNQZlzw+O8QyeQDgdbcKoETdY4VUndqWdq/aJ0xSrsRs9hMHT+Fzm90Q5ychYIiuUfiIQTtzhxK7VugqBixd2c0/5k1CkePjEmTXmh2lRsV9E7voVC+39hAugmp479EOkjc5IA+9gEEe/nVeNP6uarlKvTCFL9MxkMzSdBKjifSdj/f5lFQHtZs9fUmGVkV5VNEczQBg6D7/cOsNaHPtjTeEauPKchl+Qapm9EI8ze24Nm3YYi8z/8fYPQtHJMvho/wlG8VcThkidoWJ4ILTlPpp0oPQl3Guiaonftya2XqcfIpNHZDFqhp0D+uPtcAE67yZJqbpwcXimfC/YuLhaB5eXZo6ib89GzyI/oNSNRxXBT0XNmyrBEL1B5ZZoRuSgMP0PzHRPOjkfJ/Hv835GqMe0JEIUkK1z2dBu7f82U7ZSqjdfxb5ZwuoRg5iQMNU6QXHXp+8d/cmq11h3IwRR9/dLwbpEsHgrGxQko7yrk/f6BYKyssKcjBd2OdqJay4nUpSMyQcAHVQzZNk5iazLGTzMd4r9I8afr3WQlGvURhTppMrj+ZvfowL1Igd+ZrON6G5qMK3ztemEFo4cUjybh/FO20s5eNr4YMCOTljXgaf+imVde4/vXVT2wboPVtXmg2ZoUdgAzME6NjNsiUtK6Mwa6McA/XboCDR1jLudzJe/lXkhkCj1ilzTMFxEJcf5Y/YgMzJCwoJu9o2MzxtTuTxlbZHWZKnJp2P/ycDdz2Svqoe6d1oFqHdmWxWScGYNyAJV1hxnrfbrRo06OklaLqDbGjO7l2eJB5Dh9KnO810Y3qN7PUEiiwHLAKHTUrX5RjP4WuNXWOZWHkOtnANQRA9Adwn0y2jJwhPJt0g6Xfgc0/eFMqBQUkD5Q21uVJZEfk2GSNn4HXr68yDJ1mY3za/GuRYltDmk4Fw+41ffgb97DcLr4Kb3BsvXOMO+zQ+ybUYMaXVJHuX4vKqKAjyCuY12PHAWSk\"}",
+      "plaintext": "{\"schema\":1,\"sentAt\":\"2026-12-10T20:00:00.000Z\",\"device\":\"d_IXu7j1r9DwxJNQ9qxj9geA\",\"tz\":\"Europe/London\",\"kind\":\"samples\",\"samples\":[{\"id\":\"6F1C2A9E-3B4D-4E5F-8A9B-0C1D2E3F4A5B\",\"type\":\"bodyMass\",\"value\":66.7,\"unit\":\"kg\",\"start\":\"2026-12-10T07:12:44.000Z\",\"end\":\"2026-12-10T07:12:44.000Z\",\"source\":\"eufy Life\",\"sourceId\":\"com.eufylife.smarthome\",\"meta\":{}},{\"id\":\"0A7E4C21-9B3F-4D86-A1E5-7C2B8F4D6E90\",\"type\":\"steps\",\"value\":412,\"unit\":\"count\",\"start\":\"2026-12-10T08:00:00.000Z\",\"end\":\"2026-12-10T08:09:31.250Z\",\"source\":\"Alex’s iPhone\",\"sourceId\":\"com.apple.health.4C9F1A6B-2E8D-4B7A-8F3C-6D1E9A2B5C04\",\"meta\":{}},{\"id\":\"D2B6F8A3-1C4E-4A97-B5D0-3E8F2A6C9B14\",\"type\":\"sleep\",\"value\":1800,\"unit\":\"s\",\"start\":\"2026-12-10T02:10:00.000Z\",\"end\":\"2026-12-10T02:40:00.000Z\",\"source\":\"Alex’s Apple Watch\",\"sourceId\":\"com.apple.health.81B5E2C4-7D3A-4F1B-9C6E-2A8D5F0B3E71\",\"meta\":{\"stage\":\"asleepDeep\"}},{\"id\":\"9E3A5D7B-4F2C-4B18-8E6A-1D9C3B7F5A28\",\"type\":\"workout\",\"value\":1843,\"unit\":\"s\",\"start\":\"2026-12-10T17:30:05.000Z\",\"end\":\"2026-12-10T18:00:48.000Z\",\"source\":\"Alex’s Apple Watch\",\"sourceId\":\"com.apple.health.81B5E2C4-7D3A-4F1B-9C6E-2A8D5F0B3E71\",\"meta\":{\"activity\":\"running\",\"distanceM\":6012,\"energyKcal\":412,\"avgHeartRate\":151,\"maxHeartRate\":178,\"indoor\":false}}],\"deleted\":[\"3B0D7C1E-5F6A-4B8C-9D0E-1F2A3B4C5D6E\"]}",
+      "nonce": "K3yAN9Ll0A1AGhJC",
+      "expect": {
+        "accept": false,
+        "status": 400
+      }
+    },
+    {
+      "name": "envelope-v2",
+      "description": "An envelope version this receiver doesn't know.",
+      "mode": "encrypted",
+      "headers": {
+        "webhook-id": "msg_in-qzurjyCWES8VfHSRBzw",
+        "webhook-timestamp": "1796932800",
+        "webhook-signature": "v1,C3YUMuzRWoQuaZsDkziX41LpD6tPCDp1AL0JGBjW6H4="
+      },
+      "body": "{\"v\":2,\"alg\":\"A256GCM\",\"nonce\":\"ZZM28nO0F/EoZQef\",\"ct\":\"Xlix7Pm1u2ukA8sFp0el9nTzDvH60ZtuKpdfG/z+P6dIGEZqQTGctRFtR+eFEf16wesI8c43k62e635KaT9XwxzeeX3f83n0kq+wDJHGzXzbc8x7ExeGMa5oAVjaR0fgbp8cvtN/Qh5Pk4AcqpzpbXuIPZWb+NkAmi96j4AmWFLZJFGYHyjfRFG+plVPqRac5XcHWukrJvl6HkGysBNVNhEWvEfX0UUJv27DEV6mkKwLu8O89JkNR0at8lD5AoztRhsXw1YIduLMySruuMC2qwIPnfv3ZHfTJQI4lzlagde0J4Ry0v0Yb8Xmzl40kcubBSDC+kMEGqZYwX/CpTtO205s/edL6+jXX5/2x7U7isBibajB67qD6aSWXsYrWJRkzqYy6/OQYla+A4SWhbBUol145t2wNTSQVUAeH4GmDXlY7+7WcXOSQqmF+aTSS3dN/yR1ZS0xk8aOTGVvjrE+F93hjv5bxZtgU/hbuQQOFXkvzXGYzJuMFw1TARUBUT5FGjM7bIwJM4OkZg7DpvBX1XVltN0xSeF2hWpHElass9s2SbrsSi+OIFaZItaeUGEhHBjFLUjwX1GBl/rXpNfkDaU/t52yVtI7erjgUO5EXhrBWlyQvd/EWu9tlSZQ2+lRNfrVkACbLRLzng+64kf2hHWpUtN/GGj/pyWNkFiJMsAqF63LwmSFcl2Q39Wron4ZEkfvg+0lfTwFWV9jBemt6KUYqucDnJCafWwCkyGOglMeFb5pdU976aiyxKUruGtnqQIXDw2H2P0udDEAQurZEgxu9TqNl/klZ7wBuEOdIAeCWWjRlgpNR3RcZvl0yIFM6qhZq2NoqrvRmhtvUgscdu6Lyr4DhJGGhmjJp6zJAEsBGIZ71EzCKY94maNsIzbaLGiu1zk7N8sEoBXDpL59lDoCtQoXkQLpqaUD4GZC4c7c9xx3K/E8dacJFbs6uDAxXtROzA8LXpPK4d5Py8gBa45gQ2TLyYSD38NNn88xy9L0TQ38Pzgzbuxh86yIc+7+TOFzqMyH8BSYnJjuijTSzip5V49l5bb4GkcOGj6TMKdyNJc+kxxwTSggU9zsLXtxsZv94uc4DPW6gqvjSZQt1ECkZNkrgLPsRNQg7PvhceRQPIFt7eQ1liRYc5jGdZp+trgFxbQb9f/KUT1HMYkWOfCIdo6hCK3L4ZmIICuJChA9ui9WZnww7/nYHVv7VZ6pD6zqmOkBS8zZQ3XHwyxWw5F37zarm3BSyi6N+naZG7wBs4eQpS10uJQscpubjhQ19D7z4EN4N6ZlvXCpFknsHBGUMIinDUDB3mBBk0gAtKZKBmF7/VDpkpWNjb8sVWrPVgWCFFUdkCvADUG1gXIhHo4Q/DaQohVF/o5Ba1VDu409NMmY3RauMD02eWoi7sEFaOIahKcKmr7THe7E6ZzmvaJASwqzdFcP8bTF/epTLQ0rE5N0C4cMbdYhlPadsUJo6xXankdJFSe4Jqr0H+woYqgDScKIhbI6dICtZjlyM0J3ibyddQa8MAZMG+QXbq0XCHVsbQhlq7o8AeMpQao6daMusj4RdnmEYglzsNCIYZ0eqRxTlNC3mo/eyfsU2dHSJo8XzT17onwS5w/S5IbA18JQv08upa4rq1dhnULPXJ+YFWAL2bUyepJKDeZZedPU8zQIoArYVsVSgXnipSPfCIBvYCMb0dlaJSRPzKdfgH7bosqjrPjfNSTlo08MH+jZboaR/m5mCn5newWbEHM/I8At09fqDitlKIb0TkB+AHA7DZHtzQIoysAS\"}",
+      "plaintext": "{\"schema\":1,\"sentAt\":\"2026-12-10T20:00:00.000Z\",\"device\":\"d_IXu7j1r9DwxJNQ9qxj9geA\",\"tz\":\"Europe/London\",\"kind\":\"samples\",\"samples\":[{\"id\":\"6F1C2A9E-3B4D-4E5F-8A9B-0C1D2E3F4A5B\",\"type\":\"bodyMass\",\"value\":66.7,\"unit\":\"kg\",\"start\":\"2026-12-10T07:12:44.000Z\",\"end\":\"2026-12-10T07:12:44.000Z\",\"source\":\"eufy Life\",\"sourceId\":\"com.eufylife.smarthome\",\"meta\":{}},{\"id\":\"0A7E4C21-9B3F-4D86-A1E5-7C2B8F4D6E90\",\"type\":\"steps\",\"value\":412,\"unit\":\"count\",\"start\":\"2026-12-10T08:00:00.000Z\",\"end\":\"2026-12-10T08:09:31.250Z\",\"source\":\"Alex’s iPhone\",\"sourceId\":\"com.apple.health.4C9F1A6B-2E8D-4B7A-8F3C-6D1E9A2B5C04\",\"meta\":{}},{\"id\":\"D2B6F8A3-1C4E-4A97-B5D0-3E8F2A6C9B14\",\"type\":\"sleep\",\"value\":1800,\"unit\":\"s\",\"start\":\"2026-12-10T02:10:00.000Z\",\"end\":\"2026-12-10T02:40:00.000Z\",\"source\":\"Alex’s Apple Watch\",\"sourceId\":\"com.apple.health.81B5E2C4-7D3A-4F1B-9C6E-2A8D5F0B3E71\",\"meta\":{\"stage\":\"asleepDeep\"}},{\"id\":\"9E3A5D7B-4F2C-4B18-8E6A-1D9C3B7F5A28\",\"type\":\"workout\",\"value\":1843,\"unit\":\"s\",\"start\":\"2026-12-10T17:30:05.000Z\",\"end\":\"2026-12-10T18:00:48.000Z\",\"source\":\"Alex’s Apple Watch\",\"sourceId\":\"com.apple.health.81B5E2C4-7D3A-4F1B-9C6E-2A8D5F0B3E71\",\"meta\":{\"activity\":\"running\",\"distanceM\":6012,\"energyKcal\":412,\"avgHeartRate\":151,\"maxHeartRate\":178,\"indoor\":false}}],\"deleted\":[\"3B0D7C1E-5F6A-4B8C-9D0E-1F2A3B4C5D6E\"]}",
+      "nonce": "ZZM28nO0F/EoZQef",
+      "expect": {
+        "accept": false,
+        "status": 400
+      }
+    },
+    {
+      "name": "schema-2",
+      "description": "A payload schema version this receiver doesn't know.",
+      "mode": "signed",
+      "headers": {
+        "webhook-id": "msg_9olzzEQj7fb8b3OVHbl92A",
+        "webhook-timestamp": "1796932800",
+        "webhook-signature": "v1,Ef2++vCKMLt9rRxFCWON+kXXgTph5ggTqaOzX0b/tb4="
+      },
+      "body": "{\"schema\":2,\"sentAt\":\"2026-12-10T20:00:00.000Z\",\"device\":\"d_IXu7j1r9DwxJNQ9qxj9geA\",\"tz\":\"Europe/London\",\"kind\":\"samples\",\"samples\":[{\"id\":\"6F1C2A9E-3B4D-4E5F-8A9B-0C1D2E3F4A5B\",\"type\":\"bodyMass\",\"value\":66.7,\"unit\":\"kg\",\"start\":\"2026-12-10T07:12:44.000Z\",\"end\":\"2026-12-10T07:12:44.000Z\",\"source\":\"eufy Life\",\"sourceId\":\"com.eufylife.smarthome\",\"meta\":{}},{\"id\":\"0A7E4C21-9B3F-4D86-A1E5-7C2B8F4D6E90\",\"type\":\"steps\",\"value\":412,\"unit\":\"count\",\"start\":\"2026-12-10T08:00:00.000Z\",\"end\":\"2026-12-10T08:09:31.250Z\",\"source\":\"Alex’s iPhone\",\"sourceId\":\"com.apple.health.4C9F1A6B-2E8D-4B7A-8F3C-6D1E9A2B5C04\",\"meta\":{}},{\"id\":\"D2B6F8A3-1C4E-4A97-B5D0-3E8F2A6C9B14\",\"type\":\"sleep\",\"value\":1800,\"unit\":\"s\",\"start\":\"2026-12-10T02:10:00.000Z\",\"end\":\"2026-12-10T02:40:00.000Z\",\"source\":\"Alex’s Apple Watch\",\"sourceId\":\"com.apple.health.81B5E2C4-7D3A-4F1B-9C6E-2A8D5F0B3E71\",\"meta\":{\"stage\":\"asleepDeep\"}},{\"id\":\"9E3A5D7B-4F2C-4B18-8E6A-1D9C3B7F5A28\",\"type\":\"workout\",\"value\":1843,\"unit\":\"s\",\"start\":\"2026-12-10T17:30:05.000Z\",\"end\":\"2026-12-10T18:00:48.000Z\",\"source\":\"Alex’s Apple Watch\",\"sourceId\":\"com.apple.health.81B5E2C4-7D3A-4F1B-9C6E-2A8D5F0B3E71\",\"meta\":{\"activity\":\"running\",\"distanceM\":6012,\"energyKcal\":412,\"avgHeartRate\":151,\"maxHeartRate\":178,\"indoor\":false}}],\"deleted\":[\"3B0D7C1E-5F6A-4B8C-9D0E-1F2A3B4C5D6E\"]}",
+      "expect": {
+        "accept": false,
+        "status": 400
+      }
+    },
+    {
+      "name": "not-json",
+      "description": "Correctly signed, but the body is not JSON.",
+      "mode": "signed",
+      "headers": {
+        "webhook-id": "msg_lX3-t7U4T4lm2yFgxvPrqA",
+        "webhook-timestamp": "1796932800",
+        "webhook-signature": "v1,cUr8nAmjKvgq4oakmOAGrHsARUiOxllstVDfbZ0GK98="
+      },
+      "body": "this is not json",
+      "expect": {
+        "accept": false,
+        "status": 400
+      }
+    }
+  ]
+}

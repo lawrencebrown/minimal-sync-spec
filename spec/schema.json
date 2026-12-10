@@ -1,0 +1,185 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Minimal Sync request body, version 1",
+  "description": "The body of a request from the Minimal Sync app. A body with an \"alg\" field is an encrypted envelope; decrypting its \"ct\" gives a payload. Any other body is a payload in signed-only mode. Unknown fields are allowed everywhere and receivers must ignore them. See RECEIVER.md.",
+  "if": { "type": "object", "required": ["alg"], "properties": { "alg": true } },
+  "then": { "$ref": "#/$defs/envelope" },
+  "else": { "$ref": "#/$defs/payload" },
+
+  "$defs": {
+    "timestamp": {
+      "description": "UTC time with exactly three decimal places for milliseconds, as produced by JavaScript's toISOString().",
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
+    },
+
+    "base64": {
+      "description": "Standard base64 with padding.",
+      "type": "string",
+      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$"
+    },
+
+    "envelope": {
+      "title": "Encrypted envelope",
+      "description": "AES-256-GCM with the encryption key, AAD = UTF-8 bytes of the webhook-id header.",
+      "type": "object",
+      "required": ["v", "alg", "nonce", "ct"],
+      "properties": {
+        "v": { "const": 1 },
+        "alg": { "const": "A256GCM" },
+        "nonce": {
+          "description": "12 random bytes, standard base64 (16 characters).",
+          "type": "string",
+          "allOf": [{ "$ref": "#/$defs/base64" }],
+          "minLength": 16,
+          "maxLength": 16
+        },
+        "ct": {
+          "description": "Ciphertext followed by the 16-byte GCM tag, standard base64.",
+          "type": "string",
+          "allOf": [{ "$ref": "#/$defs/base64" }],
+          "minLength": 24
+        }
+      }
+    },
+
+    "payload": {
+      "title": "Plaintext payload",
+      "type": "object",
+      "required": ["schema", "kind", "sentAt", "device", "tz"],
+      "properties": {
+        "schema": { "description": "Payload version. A breaking change raises it.", "const": 1 },
+        "kind": {
+          "description": "\"samples\" or \"ping\". Receivers answer 2xx to any other kind and ignore it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "sentAt": { "$ref": "#/$defs/timestamp" },
+        "device": { "description": "Random id for each app install. Opaque.", "type": "string", "minLength": 1 },
+        "tz": { "description": "The phone's IANA time zone when the request was sent, e.g. Europe/London.", "type": "string", "minLength": 1 },
+        "samples": { "type": "array", "maxItems": 1000, "items": { "$ref": "#/$defs/sample" } },
+        "deleted": {
+          "description": "Ids of samples removed from Apple Health. Deleting an unknown id does nothing.",
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "challenge": { "description": "Only in a ping. The receiver echoes it back.", "type": "string", "minLength": 1 }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "kind": { "const": "samples" } } },
+          "then": { "required": ["samples", "deleted"] }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "ping" } } },
+          "then": {
+            "required": ["samples", "deleted", "challenge"],
+            "properties": { "samples": { "type": "array", "maxItems": 0 }, "deleted": { "type": "array", "maxItems": 0 } }
+          }
+        }
+      ]
+    },
+
+    "sample": {
+      "title": "Sample",
+      "type": "object",
+      "required": ["id", "type", "value", "unit", "start", "end", "source", "sourceId", "meta"],
+      "properties": {
+        "id": { "description": "Apple Health sample UUID. Primary key. Opaque.", "type": "string", "minLength": 1 },
+        "type": {
+          "description": "One of the types below, or a type added later. Receivers store or skip unknown types.",
+          "type": "string",
+          "pattern": "^[a-z][A-Za-z0-9]*$"
+        },
+        "value": { "type": "number" },
+        "unit": { "type": "string", "minLength": 1 },
+        "start": { "$ref": "#/$defs/timestamp" },
+        "end": { "$ref": "#/$defs/timestamp" },
+        "source": { "description": "Display name of the writing app or device. Can change.", "type": "string" },
+        "sourceId": { "description": "Bundle id of the writing app or device. Stable.", "type": "string" },
+        "meta": { "description": "Extras for the type. A missing key means unknown.", "type": "object" }
+      },
+      "allOf": [
+        { "$ref": "#/$defs/types/bodyMass" },
+        { "$ref": "#/$defs/types/bodyFatPercentage" },
+        { "$ref": "#/$defs/types/leanBodyMass" },
+        { "$ref": "#/$defs/types/steps" },
+        { "$ref": "#/$defs/types/restingHeartRate" },
+        { "$ref": "#/$defs/types/heartRateVariability" },
+        { "$ref": "#/$defs/types/sleep" },
+        { "$ref": "#/$defs/types/workout" }
+      ]
+    },
+
+    "types": {
+      "bodyMass": {
+        "if": { "properties": { "type": { "const": "bodyMass" } } },
+        "then": { "properties": { "unit": { "const": "kg" }, "value": { "type": "number", "minimum": 0 } } }
+      },
+      "bodyFatPercentage": {
+        "if": { "properties": { "type": { "const": "bodyFatPercentage" } } },
+        "then": { "properties": { "unit": { "const": "%" }, "value": { "type": "number", "minimum": 0, "maximum": 100 } } }
+      },
+      "leanBodyMass": {
+        "if": { "properties": { "type": { "const": "leanBodyMass" } } },
+        "then": { "properties": { "unit": { "const": "kg" }, "value": { "type": "number", "minimum": 0 } } }
+      },
+      "steps": {
+        "if": { "properties": { "type": { "const": "steps" } } },
+        "then": { "properties": { "unit": { "const": "count" }, "value": { "type": "number", "minimum": 0 } } }
+      },
+      "restingHeartRate": {
+        "if": { "properties": { "type": { "const": "restingHeartRate" } } },
+        "then": { "properties": { "unit": { "const": "bpm" }, "value": { "type": "number", "minimum": 0 } } }
+      },
+      "heartRateVariability": {
+        "description": "SDNN.",
+        "if": { "properties": { "type": { "const": "heartRateVariability" } } },
+        "then": { "properties": { "unit": { "const": "ms" }, "value": { "type": "number", "minimum": 0 } } }
+      },
+      "sleep": {
+        "description": "One sleep stage interval. value is its duration in seconds.",
+        "if": { "properties": { "type": { "const": "sleep" } } },
+        "then": {
+          "properties": {
+            "unit": { "const": "s" },
+            "value": { "type": "number", "minimum": 0 },
+            "meta": {
+              "type": "object",
+              "required": ["stage"],
+              "properties": {
+                "stage": { "enum": ["inBed", "awake", "asleepCore", "asleepDeep", "asleepREM", "asleepUnspecified"] }
+              }
+            }
+          }
+        }
+      },
+      "workout": {
+        "description": "value is the duration in seconds.",
+        "if": { "properties": { "type": { "const": "workout" } } },
+        "then": {
+          "properties": {
+            "unit": { "const": "s" },
+            "value": { "type": "number", "minimum": 0 },
+            "meta": {
+              "type": "object",
+              "required": ["activity"],
+              "properties": {
+                "activity": {
+                  "description": "camelCase name of the Apple Health activity type, e.g. running, cycling, traditionalStrengthTraining.",
+                  "type": "string",
+                  "pattern": "^[a-z][A-Za-z0-9]*$"
+                },
+                "distanceM": { "type": "number", "minimum": 0 },
+                "energyKcal": { "description": "Active energy.", "type": "number", "minimum": 0 },
+                "avgHeartRate": { "type": "number", "minimum": 0 },
+                "maxHeartRate": { "type": "number", "minimum": 0 },
+                "indoor": { "type": "boolean" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
